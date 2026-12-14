@@ -44,7 +44,7 @@ jobs:
       - name: Run Full Automated Test Suite
         run: php artisan test
 
-      - name: Resolve Release Tag
+      - name: Resolve Release Tag & Notes
         id: version
         run: |
           if [ -n "${{ github.event.inputs.tag_name }}" ]; then
@@ -54,11 +54,42 @@ jobs:
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
+          CHANGELOG_SECTION=""
+          if [ -f CHANGELOG.md ]; then
+            CHANGELOG_SECTION=$(awk -v ver="## [${TAG}]" '
+              index($0, ver) == 1 { found=1; next }
+              found && /^## \[/ { exit }
+              found { print }
+            ' CHANGELOG.md)
+          fi
+
+          cat <<EOF > release_notes.md
+          ## Antropometri Backend ${TAG}
+
+          - **Framework**: Laravel 12 (PHP 8.2+)
+          - **Commit**: \`${GITHUB_SHA}\`
+
+          ### Catatan Perubahan (${TAG})
+          EOF
+
+          if [ -n "$CHANGELOG_SECTION" ]; then
+            printf "%s\n" "$CHANGELOG_SECTION" >> release_notes.md
+          else
+            echo "- Pembaruan backend Antropometri ${TAG}." >> release_notes.md
+          fi
+
+          cat <<EOF >> release_notes.md
+
+          ---
+          *Terverifikasi otomatis oleh GitHub Actions CI/CD (`php artisan test` 100% pass).*
+          EOF
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           name: Antropometri Backend ${{ steps.version.outputs.tag }}
+          body_path: release_notes.md
           generate_release_notes: true
           draft: false
           prerelease: false
