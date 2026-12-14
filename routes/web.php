@@ -57,6 +57,15 @@ Route::get('/measurements/{measurement}', function (string $measurement) {
     ]);
 });
 
+Route::get('/notifications', function () {
+    return view('app-link-fallback', [
+        'title' => 'Pusat Notifikasi',
+        'message' => 'Membuka pusat notifikasi dan peringatan gizi di aplikasi Antropometri.',
+        'appUrl' => MobileLink::schemeUrl('/notifications', request()->query()),
+        'playStoreUrl' => config('app.mobile_play_store_url'),
+    ]);
+});
+
 Route::middleware(['throttle:60,1'])->group(function () {
     Route::get('/card/patient/{subject}', [\App\Http\Controllers\PatientCardController::class, 'show'])->name('patient.card');
     Route::get('/card/measurement/{measurement}', [\App\Http\Controllers\PatientCardController::class, 'showMeasurement'])->name('measurement.card');
@@ -82,9 +91,11 @@ Route::get('/downloads/antropometri-latest.apk', function () {
     if (!file_exists($path)) {
         abort(404, 'File APK belum tersedia.');
     }
-    return response()->download($path, 'antropometri-v2.2.0.apk', [
+    $version = config('app.latest_version', '2.2.2');
+    $filename = "antropometri-v{$version}.apk";
+    return response()->download($path, $filename, [
         'Content-Type' => 'application/vnd.android.package-archive',
-        'Content-Disposition' => 'attachment; filename="antropometri-v2.2.0.apk"',
+        'Content-Disposition' => "attachment; filename=\"{$filename}\"",
     ]);
 });
 

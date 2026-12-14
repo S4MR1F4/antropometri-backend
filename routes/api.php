@@ -29,8 +29,8 @@ Route::get('/public/coverage-stats', [\App\Http\Controllers\LandingPageControlle
 Route::prefix('auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:6,1');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
-    Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
-    Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+    Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
 });
 
 // Protected routes (require authentication)
@@ -87,8 +87,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::delete('/users/{user}', [AdminController::class, 'destroyUser']);
         Route::post('/users/{user}/reset-password', [AdminController::class, 'resetPassword']);
 
-        // Statistics
+        // Statistics & Scheduled/On-Demand Email Reports
         Route::get('/statistics', [AdminController::class, 'statistics']);
+        Route::post('/reports/send-email', [AdminController::class, 'sendSummaryReport'])->middleware('throttle:5,1');
 
 
     });

@@ -331,6 +331,28 @@ class MeasurementService
             $gestationalWeeks = (int) $startDate->diffInWeeks($measurementDate);
             $measurementData['gestational_age_weeks'] = $gestationalWeeks;
             $measurementData['trimester'] = $gestationalWeeks >= 27 ? 3 : ($gestationalWeeks >= 14 ? 2 : 1);
+
+            $prePregnancyMeasurement = $subject->measurements()
+                ->where('id', '!=', $measurement->id)
+                ->where('measurement_date', '<', $startDate)
+                ->latest('measurement_date')
+                ->first();
+
+            if ($prePregnancyMeasurement instanceof \App\Models\Measurement && isset($prePregnancyMeasurement->weight)) {
+                $measurementData['pregnancy_weight_gain'] = floatval($data['weight']) - floatval($prePregnancyMeasurement->weight);
+            } else {
+                $firstPregnancyMeasurement = $subject->measurements()
+                    ->where('id', '!=', $measurement->id)
+                    ->where('is_pregnant', true)
+                    ->oldest('measurement_date')
+                    ->first();
+
+                if ($firstPregnancyMeasurement instanceof \App\Models\Measurement && isset($firstPregnancyMeasurement->weight)) {
+                    $measurementData['pregnancy_weight_gain'] = floatval($data['weight']) - floatval($firstPregnancyMeasurement->weight);
+                } else {
+                    $measurementData['pregnancy_weight_gain'] = 0;
+                }
+            }
         } else {
             $measurementData['gestational_age_weeks'] = null;
             $measurementData['trimester'] = null;
@@ -557,21 +579,15 @@ class MeasurementService
             });
         }
 
-        // Load latest measurement and count
-        $query->with([
-            'latestMeasurement',
-            'measurements' => function ($q) use ($filters) {
-                if (!empty($filters['only_mine'])) {
-                    $q->where('user_id', auth()->id());
+        // Load only latestMeasurement + measurements_count (avoids over-fetching all measurement rows)
+        $query->with(['latestMeasurement'])
+            ->withCount([
+                'measurements' => function ($q) use ($filters) {
+                    if (!empty($filters['only_mine'])) {
+                        $q->where('user_id', auth()->id());
+                    }
                 }
-            }
-        ])->withCount([
-            'measurements' => function ($q) use ($filters) {
-                if (!empty($filters['only_mine'])) {
-                    $q->where('user_id', auth()->id());
-                }
-            }
-        ]);
+            ]);
 
         // Order by latest measurement date using subquery for sorting
         $query->addSelect([

@@ -3,18 +3,11 @@
 namespace App\Notifications;
 
 use App\Support\MobileLink;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 class WelcomeNotification extends Notification
 {
-    use Queueable;
-
-    /**
-     * Create a new notification instance.
-     */
     public function __construct()
     {
         //
@@ -27,7 +20,7 @@ class WelcomeNotification extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['database', 'mail'];
     }
 
     /**
@@ -36,12 +29,14 @@ class WelcomeNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Selamat Datang di Antropometri App')
-            ->greeting('Halo, ' . $notifiable->name . '!')
-            ->line('Terima kasih telah mendaftar di Aplikasi Antropometri.')
-            ->line('Akun Anda telah berhasil dibuat.')
-            ->action('Login Sekarang', MobileLink::url('/login'))
-            ->line('Selamat menggunakan aplikasi kami!');
+            ->subject('Selamat Datang di Antropometri Indonesia')
+            ->markdown('emails.welcome', [
+                'userName' => $notifiable->name ?? 'Petugas',
+                'userEmail' => $notifiable->email ?? '-',
+                'userRole' => $notifiable->role ?? 'petugas',
+                'registeredAt' => now()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i'),
+                'loginUrl' => MobileLink::url('/login'),
+            ]);
     }
 
     /**
@@ -52,7 +47,16 @@ class WelcomeNotification extends Notification
     public function toArray(object $notifiable): array
     {
         return [
-            //
+            'title' => 'Selamat Datang di Antropometri Indonesia',
+            'message' => 'Akun Anda aktif dan siap digunakan untuk pemantauan status gizi secara online maupun offline.',
+            'type' => 'welcome',
+            'severity' => 'success',
+            'is_critical' => false,
+            'details' => [
+                'Nama Akun' => $notifiable->name ?? '-',
+                'Email' => $notifiable->email ?? '-',
+                'Peran' => ucfirst((string) ($notifiable->role ?? 'petugas')),
+            ],
         ];
     }
 }

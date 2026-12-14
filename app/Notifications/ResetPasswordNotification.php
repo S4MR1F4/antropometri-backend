@@ -3,24 +3,14 @@
 namespace App\Notifications;
 
 use App\Support\MobileLink;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 class ResetPasswordNotification extends Notification
 {
-    use Queueable;
+    public string $token;
 
-    /**
-     * Create a new notification instance.
-     */
-    public $token;
-
-    /**
-     * Create a new notification instance.
-     */
-    public function __construct($token)
+    public function __construct(string $token)
     {
         $this->token = $token;
     }
@@ -40,18 +30,20 @@ class ResetPasswordNotification extends Notification
      */
     public function toMail(object $notifiable): MailMessage
     {
+        $expiresMinutes = (int) config('auth.passwords.' . config('auth.defaults.passwords') . '.expire', 60);
+
         return (new MailMessage)
-            ->subject('Permintaan Reset Kata Sandi')
-            ->greeting('Halo!')
-            ->line('Anda menerima email ini karena kami menerima permintaan reset kata sandi untuk akun Anda.')
-            ->line('Silakan gunakan token berikut untuk mereset kata sandi Anda di aplikasi:')
-            ->line('TOKEN: ' . $this->token)
-            ->line('Atau klik tombol di bawah ini untuk membuka halaman reset di aplikasi:')
-            ->action('Reset Kata Sandi', MobileLink::url('/password/reset/' . $this->token, [
-                'email' => $notifiable->email,
-            ]))
-            ->line('Link reset password ini akan kadaluarsa dalam 60 menit.')
-            ->line('Jika Anda tidak meminta reset kata sandi, abaikan email ini.');
+            ->subject('Kode Pemulihan Kata Sandi - Antropometri Indonesia')
+            ->markdown('emails.reset-password', [
+                'userName' => $notifiable->name ?? 'Pengguna',
+                'userEmail' => $notifiable->email ?? '-',
+                'token' => $this->token,
+                'expiresMinutes' => $expiresMinutes,
+                'requestedAt' => now()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i'),
+                'resetUrl' => MobileLink::url('/password/reset/' . $this->token, [
+                    'email' => $notifiable->email,
+                ]),
+            ]);
     }
 
     /**
@@ -61,8 +53,6 @@ class ResetPasswordNotification extends Notification
      */
     public function toArray(object $notifiable): array
     {
-        return [
-            //
-        ];
+        return [];
     }
 }

@@ -8,10 +8,15 @@ use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Notifications\PasswordChangedNotification;
+use App\Notifications\ResetPasswordNotification;
+use App\Notifications\WelcomeNotification;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
 /**
@@ -36,14 +41,15 @@ class AuthController extends Controller
         ]);
 
         try {
-            $user->notify(new \App\Notifications\WelcomeNotification());
-        } catch (\Exception $e) {
-            // Log error but don't fail registration
-            \Log::error('Failed to send welcome email: ' . $e->getMessage());
+            $user->notify(new WelcomeNotification());
+        } catch (\Throwable $e) {
+            Log::error('Failed to send welcome email: ' . $e->getMessage());
         }
 
         // Auto-login: Create token immediately after registration
-        $token = $user->createToken('default');
+        $deviceName = $request->input('device_name', 'default');
+        $token = $user->createToken($deviceName);
+
         ActivityLog::create([
             'user_id' => $user->id,
             'action' => 'register',
@@ -51,7 +57,7 @@ class AuthController extends Controller
             'model_id' => $user->id,
             'new_values' => [
                 'email' => $user->email,
-                'device_name' => $request->input('device_name', 'default'),
+                'device_name' => $deviceName,
             ],
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
@@ -176,7 +182,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Change user password.
+     * Change user password and revoke other device sessions.
      * POST /auth/change-password
      */
     public function changePassword(Request $request): JsonResponse
@@ -196,62 +202,82 @@ class AuthController extends Controller
         }
 
         $user->update([
-            'password' => Hash::make($request->new_password)
+            'password' => Hash::make($request->new_password),
         ]);
+
+        // Revoke all other active device tokens while preserving current session
+        $currentTokenId = $user->currentAccessToken()?->id;
+        if ($currentTokenId !== null) {
+            $user->tokens()->where('id', '!=', $currentTokenId)->delete();
+        }
+
+        ActivityLog::log('change_password', 'User', $user->id, [
+            'ip' => $request->ip(),
+        ]);
+
+        try {
+            $user->notify(new PasswordChangedNotification(
+                methodLabel: 'Menu Ubah Kata Sandi',
+                ipAddress: $request->ip()
+            ));
+        } catch (\Throwable $e) {
+            Log::warning('Failed to send password changed notification: ' . $e->getMessage());
+        }
 
         return $this->successResponse(message: 'Kata sandi berhasil diubah');
     }
 
     /**
-     * Forgot password request.
+     * Forgot password request (secure token-based flow).
+     * Never alters the user's password before email ownership is verified,
+     * and never returns passwords or tokens in unauthenticated HTTP responses.
      * POST /auth/forgot-password
      */
     public function forgotPassword(Request $request): JsonResponse
     {
         $request->validate(['email' => 'required|email']);
 
-        $user = User::where('email', $request->email)->first();
+        $email = strtolower(trim((string) $request->input('email')));
+        $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
+
+        // Anti-enumeration: return identical success message whether email exists or not
         if (!$user) {
-            return $this->errorResponse(
-                message: 'Email tidak terdaftar.',
-                code: 404
+            return $this->successResponse(
+                data: ['email_sent' => true, 'mode' => 'token'],
+                message: 'Jika email terdaftar, kode pemulihan kata sandi telah dikirim ke kotak masuk Anda.'
             );
         }
 
-        $newPassword = Str::random(10);
-        $user->update(['password' => Hash::make($newPassword)]);
+        $token = Password::broker()->createToken($user);
 
         try {
-            $user->notify(new \App\Notifications\PasswordResetNotification($newPassword));
-        } catch (\Exception $e) {
-            \Log::error('Failed to send reset email: ' . $e->getMessage());
+            $user->notify(new ResetPasswordNotification($token));
+        } catch (\Throwable $e) {
+            Log::error('Failed to send reset password email: ' . $e->getMessage());
             ActivityLog::log('forgot_password_email_failed', 'User', $user->id, [
                 'email' => $user->email,
                 'error' => $e->getMessage(),
             ]);
 
-            return $this->successResponse(
-                data: [
-                    'email_sent' => false,
-                    'new_password' => $newPassword,
-                ],
-                message: 'Password baru berhasil dibuat, tetapi email gagal dikirim. Salin password yang tampil.'
+            return $this->errorResponse(
+                message: 'Layanan email sedang mengalami gangguan. Silakan coba kembali beberapa saat lagi atau hubungi administrator.',
+                code: 503
             );
         }
 
-        ActivityLog::log('forgot_password_reset', 'User', $user->id, [
+        ActivityLog::log('forgot_password_token_sent', 'User', $user->id, [
             'email' => $user->email,
-            'email_sent' => true,
+            'ip' => $request->ip(),
         ]);
 
         return $this->successResponse(
-            data: ['email_sent' => true],
-            message: 'Kata sandi baru telah dikirim ke email Anda.'
+            data: ['email_sent' => true, 'mode' => 'token'],
+            message: 'Jika email terdaftar, kode pemulihan kata sandi telah dikirim ke kotak masuk Anda.'
         );
     }
 
     /**
-     * Reset password.
+     * Reset password using verified broker token.
      * POST /auth/reset-password
      */
     public function resetPassword(Request $request): JsonResponse
@@ -262,18 +288,37 @@ class AuthController extends Controller
             'password' => 'required|string|min:8|confirmed',
         ]);
 
-        $status = \Password::broker()->reset(
+        $resetUser = null;
+        $status = Password::broker()->reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
-            function ($user, $password) {
+            function ($user, $password) use (&$resetUser) {
                 $user->forceFill([
-                    'password' => Hash::make($password)
+                    'password' => Hash::make($password),
                 ])->setRememberToken(Str::random(60));
 
                 $user->save();
+                // Revoke all old tokens after password recovery
+                $user->tokens()->delete();
+                $resetUser = $user;
             }
         );
 
-        if ($status === \Password::PASSWORD_RESET) {
+        if ($status === Password::PASSWORD_RESET) {
+            if ($resetUser instanceof User) {
+                ActivityLog::log('password_reset_completed', 'User', $resetUser->id, [
+                    'ip' => $request->ip(),
+                ]);
+
+                try {
+                    $resetUser->notify(new PasswordChangedNotification(
+                        methodLabel: 'Pemulihan Token Email (Lupa Password)',
+                        ipAddress: $request->ip()
+                    ));
+                } catch (\Throwable $e) {
+                    Log::warning('Failed to send password reset confirmation: ' . $e->getMessage());
+                }
+            }
+
             return $this->successResponse(message: 'Kata sandi berhasil diatur ulang. Silakan login kembali.');
         }
 

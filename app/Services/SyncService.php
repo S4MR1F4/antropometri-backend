@@ -6,12 +6,12 @@ use App\Models\ActivityLog;
 use App\Models\Measurement;
 use App\Models\Subject;
 use App\Models\SyncLog;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * SyncService - Handles offline sync with conflict resolution
- * Per implementation_plan.md Phase 4
+ * SyncService - Handles offline sync with ownership verification and conflict resolution.
  */
 class SyncService
 {
@@ -30,9 +30,9 @@ class SyncService
     public function processBatch(array $records): array
     {
         $batchId = 'sync_' . Str::random(12);
-        $userId = auth()->id();
+        $user = auth()->user();
+        $userId = $user?->id;
 
-        // Create sync log
         $syncLog = SyncLog::create([
             'user_id' => $userId,
             'batch_id' => $batchId,
@@ -83,7 +83,6 @@ class SyncService
 
             DB::commit();
 
-            // Log sync event
             ActivityLog::log(
                 'sync_batch',
                 'SyncLog',
@@ -97,13 +96,12 @@ class SyncService
                 ]
             );
 
-            // Send batch notification summary
+            // Send ONE consolidated batch notification summary (with clinical escalation if needed)
             if (count($savedMeasurements) > 0) {
-                $this->notificationService->summarizeBatch($savedMeasurements);
+                $this->notificationService->summarizeBatch($savedMeasurements, $user);
             }
 
             $syncLog->complete($synced, $skipped, $conflicts);
-
         } catch (\Throwable $e) {
             DB::rollBack();
             $syncLog->fail($e->getMessage());
@@ -123,11 +121,10 @@ class SyncService
     }
 
     /**
-     * Process a single record with conflict resolution.
+     * Process a single record with ownership check and conflict resolution.
      */
     protected function processRecord(array $record): array
     {
-        // Validate required fields
         if (!isset($record['subject_id'], $record['hash'], $record['measurement_date'])) {
             return [
                 'status' => 'conflict',
@@ -135,23 +132,29 @@ class SyncService
             ];
         }
 
-        $hash = $this->normalizeHash($record['hash']);
-        $createdAtLocal = $record['created_at_local'] ?? now();
+        // Enforce BelongsToUser scope so petugas cannot sync measurements into another user's subject
+        $subject = Subject::find($record['subject_id']);
+        if (!$subject) {
+            return [
+                'status' => 'conflict',
+                'reason' => 'Subjek pasien tidak ditemukan atau tidak memiliki izin akses.',
+            ];
+        }
 
-        // Find existing measurement by EXACT timestamp and values
-        $existing = Measurement::where('subject_id', $record['subject_id'])
-            ->where('measurement_date', $record['measurement_date'])
+        $createdAtLocal = (string) ($record['created_at_local'] ?? now()->toIso8601String());
+
+        // Find existing measurement by subject + date + physical values
+        $existing = Measurement::where('subject_id', $subject->id)
+            ->whereDate('measurement_date', $record['measurement_date'])
             ->where('weight', $record['weight'] ?? null)
             ->where('height', $record['height'] ?? null)
             ->first();
 
         if (!$existing) {
-            // No duplicate - create new measurement
             $measurement = $this->measurementService->createFromSyncData($record);
             return ['status' => 'synced', 'measurement' => $measurement];
         }
 
-        // Duplicate found - apply conflict resolution (if results differ)
         return $this->resolveConflict($existing, $record, $createdAtLocal);
     }
 
@@ -159,36 +162,37 @@ class SyncService
      * Resolve conflict between existing and incoming measurement.
      *
      * Rules:
-     * - Same result + duplicate → keep earliest timestamp
-     * - Different result + duplicate → reject with reason
+     * - Same result OR incoming has no pre-calculated status -> idempotent skip / keep earliest timestamp
+     * - Different explicit result -> flag conflict without auto-deleting local data
      */
     protected function resolveConflict(Measurement $existing, array $incoming, string $createdAtLocal): array
     {
-        $existingResult = $this->extractResult($existing);
-        $incomingResult = $this->extractResultFromData($incoming);
+        $existingResult = strtolower(trim($this->extractResult($existing)));
+        $incomingResult = strtolower(trim($this->extractResultFromData($incoming)));
 
-        // Check if results are the same
-        if ($existingResult === $incomingResult) {
-            // Same result - keep the one with earliest timestamp
-            if ($createdAtLocal < $existing->created_at) {
-                // Incoming is older - update existing with older timestamp
-                $existing->update(['created_at' => $createdAtLocal]);
+        // If incoming does not supply pre-calculated status, treat identical physical values as idempotent
+        if ($incomingResult === '' || $existingResult === $incomingResult) {
+            try {
+                $localTime = Carbon::parse($createdAtLocal);
+                if ($existing->created_at && $localTime->lt($existing->created_at)) {
+                    $existing->update(['created_at' => $localTime]);
 
-                ActivityLog::log(
-                    'sync_update',
-                    'Measurement',
-                    $existing->id,
-                    ['reason' => 'Keeping earlier timestamp from sync']
-                );
+                    ActivityLog::log(
+                        'sync_update',
+                        'Measurement',
+                        $existing->id,
+                        ['reason' => 'Keeping earlier timestamp from sync']
+                    );
 
-                return ['status' => 'synced', 'measurement' => $existing];
+                    return ['status' => 'synced', 'measurement' => $existing];
+                }
+            } catch (\Throwable) {
+                // Ignore invalid timestamp format and safely skip duplicate
             }
 
-            // Existing is older - skip incoming
             return ['status' => 'skipped'];
         }
 
-        // Different results - conflict
         ActivityLog::log(
             'sync_conflict',
             'Measurement',
@@ -206,37 +210,29 @@ class SyncService
         ];
     }
 
-    /**
-     * Normalize hash for comparison.
-     * Format: UPPERCASE(name) + DOB
-     */
     protected function normalizeHash(string $hash): string
     {
         return strtoupper(trim($hash));
     }
 
-    /**
-     * Extract result summary from a Measurement model.
-     */
     protected function extractResult(Measurement $measurement): string
     {
         return match ($measurement->category) {
-            'balita' => $measurement->status_bbtb ?? '',
+            'balita' => $measurement->status_bbtb ?? $measurement->status_bbu ?? '',
             'remaja' => $measurement->status_imtu ?? '',
             'dewasa' => $measurement->status_bmi ?? '',
+            'bumil' => $measurement->status_lila ?? $measurement->status_kek ?? '',
             default => '',
         };
     }
 
-    /**
-     * Extract result summary from sync data array.
-     */
     protected function extractResultFromData(array $data): string
     {
         return match ($data['category'] ?? '') {
-            'balita' => $data['status_bbtb'] ?? '',
+            'balita' => $data['status_bbtb'] ?? $data['status_bbu'] ?? '',
             'remaja' => $data['status_imtu'] ?? '',
             'dewasa' => $data['status_bmi'] ?? '',
+            'bumil' => $data['status_lila'] ?? $data['status_kek'] ?? '',
             default => '',
         };
     }

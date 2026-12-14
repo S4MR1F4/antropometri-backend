@@ -8,13 +8,10 @@ use Illuminate\Notifications\Notification;
 
 class PasswordResetNotification extends Notification
 {
-
-    /**
-     * Create a new notification instance.
-     */
-    public function __construct(public string $newPassword)
-    {
-        //
+    public function __construct(
+        public string $newPassword,
+        public ?string $adminName = null
+    ) {
     }
 
     /**
@@ -24,7 +21,7 @@ class PasswordResetNotification extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['database', 'mail'];
     }
 
     /**
@@ -32,15 +29,18 @@ class PasswordResetNotification extends Notification
      */
     public function toMail(object $notifiable): MailMessage
     {
+        $adminLabel = $this->adminName ?: 'Administrator Sistem';
+
         return (new MailMessage)
-            ->subject('Reset Kata Sandi Akun Anda')
-            ->greeting('Halo, ' . $notifiable->name . '!')
-            ->line('Kata sandi akun Antropometri Anda telah diatur ulang.')
-            ->line('Berikut adalah kata sandi baru Anda:')
-            ->line('**' . $this->newPassword . '**')
-            ->line('Silakan login menggunakan kata sandi ini dan segera ubah melalui menu Profil.')
-            ->action('Login ke Aplikasi', MobileLink::url('/login', ['reset' => 'success']))
-            ->line('Jika Anda tidak merasa meminta reset kata sandi, abaikan email ini.');
+            ->subject('Kata Sandi Akun Diatur Ulang oleh Administrator - Antropometri')
+            ->markdown('emails.admin-password-reset', [
+                'userName' => $notifiable->name ?? 'Pengguna',
+                'userEmail' => $notifiable->email ?? '-',
+                'newPassword' => $this->newPassword,
+                'adminName' => $adminLabel,
+                'resetAt' => now()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i'),
+                'loginUrl' => MobileLink::url('/login', ['reset' => 'success']),
+            ]);
     }
 
     /**
@@ -50,8 +50,18 @@ class PasswordResetNotification extends Notification
      */
     public function toArray(object $notifiable): array
     {
+        $adminLabel = $this->adminName ?: 'Administrator Sistem';
+
         return [
-            //
+            'title' => 'Kata Sandi Diatur Ulang oleh Admin',
+            'message' => "Kata sandi akun Anda telah diatur ulang oleh {$adminLabel}. Segera ubah kata sandi melalui menu Profil demi keamanan.",
+            'type' => 'security',
+            'severity' => 'warning',
+            'is_critical' => false,
+            'details' => [
+                'Diatur Ulang Oleh' => $adminLabel,
+                'Waktu' => now()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') . ' WIB',
+            ],
         ];
     }
 }

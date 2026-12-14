@@ -8,6 +8,7 @@ use App\Services\SyncService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -25,25 +26,7 @@ class SyncController extends Controller
 
     /**
      * Sync batch of measurements from offline storage.
-     *
      * POST /sync/measurements
-     *
-     * Request body:
-     * {
-     *   "records": [
-     *     {
-     *       "local_id": "uuid-123",
-     *       "subject_id": 1,
-     *       "measurement_date": "2026-02-07",
-     *       "created_at_local": "2026-02-07T10:00:00",
-     *       "hash": "AHMAD PRATAMA|2024-12-07",
-     *       "weight": 9.5,
-     *       "height": 75.2,
-     *       "category": "balita",
-     *       ...
-     *     }
-     *   ]
-     * }
      */
     public function syncMeasurements(Request $request): JsonResponse
     {
@@ -79,13 +62,17 @@ class SyncController extends Controller
                 message: 'Sinkronisasi selesai'
             );
         } catch (\Throwable $e) {
+            Log::error('SyncController::syncMeasurements error: ' . $e->getMessage(), [
+                'user_id' => $request->user()?->id,
+                'total_records' => count($request->input('records', [])),
+            ]);
             ActivityLog::log('sync_endpoint_failed', 'SyncLog', null, [
                 'error' => $e->getMessage(),
                 'total_records' => count($request->input('records', [])),
             ]);
 
             return $this->errorResponse(
-                message: 'Sinkronisasi gagal: ' . $e->getMessage(),
+                message: 'Sinkronisasi gagal diproses oleh server. Silakan coba beberapa saat lagi.',
                 code: 500
             );
         }

@@ -82,7 +82,7 @@
           'name' => 'Antropometri Mobile',
           'operatingSystem' => 'Android',
           'applicationCategory' => 'MedicalApplication',
-          'softwareVersion' => '2.2.0',
+          'softwareVersion' => '2.2.2',
           'offers' => [
             '@type' => 'Offer',
             'price' => '0',
@@ -2234,7 +2234,7 @@
                             </a>
                             <a href="/downloads/antropometri-latest.apk" class="btn-primary" download title="Unduh File APK Android (v2.2.0)">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                                Unduh Langsung APK (v2.2.0)
+                                Unduh Langsung APK (v2.2.2)
                             </a>
                         </div>
 
@@ -2448,7 +2448,7 @@
                     <h5>Unduhan &amp; Legal</h5>
                     <ul>
                         <li><a href="/downloads/playstore" target="_blank" rel="noopener">Google Play Store</a></li>
-                        <li><a href="/downloads/antropometri-latest.apk" download>Unduh APK (v2.2.0)</a></li>
+                        <li><a href="/downloads/antropometri-latest.apk" download>Unduh APK (v2.2.2)</a></li>
                         <li><a href="/downloads/Template_Perhitungan_Antropometri.xlsx" download>Template Excel (.xlsx)</a></li>
                         <li><a href="/privacy-policy">Kebijakan Privasi Resmi</a></li>
                         <li><a href="/terms">Syarat &amp; Ketentuan Layanan</a></li>

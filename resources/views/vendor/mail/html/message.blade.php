@@ -1,8 +1,8 @@
 <x-mail::layout>
     {{-- Header --}}
     <x-slot:header>
-        <x-mail::header :url="config('app.url')">
-            {{ config('app.name') }}
+        <x-mail::header :url="config('app.mobile_app_link_base', config('app.url'))">
+            Antropometri Indonesia
         </x-mail::header>
     </x-slot:header>
 
@@ -21,7 +21,7 @@
     {{-- Footer --}}
     <x-slot:footer>
         <x-mail::footer>
-            © {{ date('Y') }} {{ config('app.name') }}. Seluruh hak cipta dilindungi.
+            &copy; {{ date('Y') }} Antropometri Indonesia &mdash; Samrifa Studio Teknologi. Seluruh hak cipta dilindungi.
         </x-mail::footer>
     </x-slot:footer>
 </x-mail::layout>

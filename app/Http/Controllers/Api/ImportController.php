@@ -4,12 +4,17 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Imports\MeasurementsImport;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Log;
 
 class ImportController extends Controller
 {
+    public function __construct(
+        protected NotificationService $notificationService
+    ) {
+    }
     /**
      * Import measurements from Excel template.
      */
@@ -60,19 +65,25 @@ class ImportController extends Controller
             $import = new MeasurementsImport();
             Excel::import($import, $file);
 
+            $this->notificationService->notifyImportCompleted(
+                $request->user(),
+                (int) $import->importedCount,
+                (int) $import->skippedCount,
+            );
+
             return response()->json([
                 'success' => true,
                 'message' => 'Proses import selesai.',
                 'data' => [
                     'imported_count' => $import->importedCount,
                     'skipped_count' => $import->skippedCount,
-                ]
+                ],
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('Import error: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal melakukan import data: ' . $e->getMessage(),
+                'message' => 'Gagal memproses berkas import Excel. Pastikan format kolom sesuai template resmi.',
             ], 500);
         }
     }

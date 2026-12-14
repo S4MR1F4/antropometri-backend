@@ -14,14 +14,14 @@
 
     <style>
         :root {
-            --primary: #0D9488;
-            --primary-dark: #0F766E;
-            --primary-light: #F0FDFA;
-            --slate-800: #1E293B;
-            --slate-600: #475569;
-            --slate-500: #64748B;
-            --slate-200: #E2E8F0;
-            --bg-subtle: #F8FAFC;
+            --primary: #1B4332;
+            --primary-dark: #2D6A4F;
+            --primary-light: #ECFDF5;
+            --slate-800: #111827;
+            --slate-600: #4B5563;
+            --slate-500: #6B7280;
+            --slate-200: #E5E7EB;
+            --bg-subtle: #F3F6F4;
         }
 
         * {
@@ -152,10 +152,23 @@
         </div>
     </main>
     <script>
-        window.location.href = @json($appUrl);
-        setTimeout(function () {
-            window.location.href = @json($playStoreUrl);
-        }, 1800);
+        (function () {
+            var appOpened = false;
+            document.addEventListener('visibilitychange', function () {
+                if (document.hidden) {
+                    appOpened = true;
+                }
+            });
+            window.addEventListener('blur', function () {
+                appOpened = true;
+            });
+            window.location.href = @json($appUrl);
+            setTimeout(function () {
+                if (!appOpened && !document.hidden) {
+                    window.location.href = @json($playStoreUrl);
+                }
+            }, 1800);
+        })();
     </script>
 </body>
 </html>

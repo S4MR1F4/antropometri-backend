@@ -8,25 +8,22 @@ class VersionController extends Controller
 {
     public function check()
     {
-        $latestVersion = env('APP_LATEST_VERSION', '2.0.0');
-        $minVersion = env('APP_MIN_SUPPORTED_VERSION', '2.0.0');
-
         return response()->json([
             'status' => 'success',
             'data' => [
-                'latest_version' => $latestVersion,
-                'min_version' => $minVersion,
-                'force_update' => filter_var(env('APP_FORCE_UPDATE', false), FILTER_VALIDATE_BOOLEAN),
-                'play_store_url' => env(
-                    'APP_PLAY_STORE_URL',
+                'latest_version' => config('app.latest_version', '2.2.2'),
+                'min_version' => config('app.min_supported_version', '2.0.0'),
+                'force_update' => (bool) config('app.force_update', false),
+                'play_store_url' => config(
+                    'app.mobile_play_store_url',
                     'https://play.google.com/store/apps/details?id=com.samrifa.antropometri'
                 ),
-                'market_url' => env('APP_MARKET_URL', 'market://details?id=com.samrifa.antropometri'),
-                'release_notes' => env(
-                    'APP_RELEASE_NOTES',
+                'market_url' => config('app.market_url', 'market://details?id=com.samrifa.antropometri'),
+                'release_notes' => config(
+                    'app.release_notes',
                     'Pembaruan Antropometri tersedia. Update untuk mendapatkan perbaikan stabilitas, sinkronisasi, dan keamanan data terbaru.'
                 ),
-            ]
+            ],
         ]);
     }
 }

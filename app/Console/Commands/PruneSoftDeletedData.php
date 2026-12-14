@@ -17,7 +17,7 @@ class PruneSoftDeletedData extends Command
 
     public function handle(DataRetentionService $service): int
     {
-        $days = (int) ($this->option('days') ?: env('DATA_RETENTION_SOFT_DELETE_DAYS', 60));
+        $days = (int) ($this->option('days') ?: config('app.data_retention_soft_delete_days', 60));
         $days = max(1, $days);
         $dryRun = (bool) $this->option('dry-run');
         $backup = ! $dryRun && ! (bool) $this->option('skip-backup');

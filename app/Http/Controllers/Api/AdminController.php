@@ -5,13 +5,18 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Notifications\AccountCreatedNotification;
+use App\Notifications\PasswordResetNotification;
 use App\Services\DataRetentionService;
+use App\Services\NotificationService;
 use App\Services\StatisticsService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 /**
  * AdminController per 07_api_specification.md §6
@@ -25,7 +30,8 @@ class AdminController extends Controller
 
     public function __construct(
         protected StatisticsService $statisticsService,
-        protected DataRetentionService $dataRetentionService
+        protected DataRetentionService $dataRetentionService,
+        protected NotificationService $notificationService
     ) {
     }
 
@@ -102,18 +108,32 @@ class AdminController extends Controller
             );
         }
 
+        $plainPassword = (string) $request->input('password');
         $user = User::create([
             'name' => $request->input('name'),
             'email' => $request->input('email'),
-            'password' => Hash::make($request->input('password')),
+            'password' => Hash::make($plainPassword),
             'role' => $request->input('role', 'petugas'),
         ]);
 
         ActivityLog::log('admin_create_user', 'User', $user->id, $user->toArray());
 
+        $emailSent = false;
+        try {
+            $user->notify(new AccountCreatedNotification($plainPassword, $request->user()?->name));
+            $emailSent = true;
+        } catch (\Throwable $e) {
+            Log::warning('Failed to send account created email: ' . $e->getMessage());
+        }
+
         return $this->successResponse(
-            data: ['user' => $user],
-            message: 'Petugas berhasil ditambahkan',
+            data: [
+                'user' => $user,
+                'email_sent' => $emailSent,
+            ],
+            message: $emailSent
+                ? 'Petugas berhasil ditambahkan dan email aktivasi telah dikirim.'
+                : 'Petugas berhasil ditambahkan.',
             code: 201
         );
     }
@@ -202,7 +222,7 @@ class AdminController extends Controller
     }
 
     /**
-     * Reset a user's password to a random one and send via email.
+     * Reset a user's password to a temporary one and notify via email + database.
      * POST /admin/users/{user}/reset-password
      */
     public function resetPassword(User $user): JsonResponse
@@ -217,14 +237,18 @@ class AdminController extends Controller
 
         $newPassword = request()->filled('password')
             ? request()->input('password')
-            : \Illuminate\Support\Str::random(10);
+            : Str::random(10);
 
         $user->update([
-            'password' => \Illuminate\Support\Facades\Hash::make($newPassword)
+            'password' => Hash::make($newPassword),
         ]);
 
+        // Revoke active sessions so old tokens cannot remain logged in
+        $user->tokens()->delete();
+
         try {
-            $user->notify(new \App\Notifications\PasswordResetNotification($newPassword));
+            $adminName = request()->user()?->name;
+            $user->notify(new PasswordResetNotification($newPassword, $adminName));
 
             ActivityLog::log('admin_reset_user_password', 'User', $user->id);
 
@@ -235,8 +259,8 @@ class AdminController extends Controller
                 ],
                 message: "Kata sandi untuk {$user->name} berhasil direset dan dikirim ke emailnya."
             );
-        } catch (\Exception $e) {
-            \Log::error('Failed to send reset email: ' . $e->getMessage());
+        } catch (\Throwable $e) {
+            Log::error('Failed to send reset email: ' . $e->getMessage());
             ActivityLog::log('admin_reset_user_password_email_failed', 'User', $user->id, [
                 'email' => $user->email,
                 'error' => $e->getMessage(),
@@ -252,9 +276,43 @@ class AdminController extends Controller
         }
     }
 
+    /**
+     * Trigger summary report email & notification dispatch to Admins and/or Petugas on demand.
+     * POST /admin/reports/send-email
+     */
+    public function sendSummaryReport(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'period' => 'sometimes|in:daily,weekly,monthly',
+            'audience' => 'sometimes|in:all,admin,petugas',
+            'from_date' => 'nullable|date',
+            'to_date' => 'nullable|date|after_or_equal:from_date',
+        ]);
+
+        if ($validator->fails()) {
+            return $this->errorResponse(
+                message: 'Parameter laporan tidak valid',
+                errors: $validator->errors()->toArray(),
+                code: 422
+            );
+        }
+
+        $summary = $this->notificationService->dispatchPeriodicSummaryReports(
+            period: (string) $request->input('period', 'weekly'),
+            fromDate: $request->input('from_date'),
+            toDate: $request->input('to_date'),
+            audience: (string) $request->input('audience', 'all'),
+        );
+
+        return $this->successResponse(
+            data: $summary,
+            message: "Laporan ringkasan berhasil dikirim ke {$summary['total_sent']} penerima ({$summary['sent_admins']} admin, {$summary['sent_petugas']} petugas)."
+        );
+    }
+
     private function primaryAdminEmail(): string
     {
-        return strtolower((string) env('PRIMARY_ADMIN_EMAIL', self::PRIMARY_ADMIN_EMAIL));
+        return strtolower((string) config('app.primary_admin_email', self::PRIMARY_ADMIN_EMAIL));
     }
 
     private function isPrimaryAdminAccount(User $user): bool

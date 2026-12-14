@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => env('APP_NAME', 'Antropometri Indonesia'),
 
     /*
     |--------------------------------------------------------------------------
@@ -65,6 +65,16 @@ return [
         'trim',
         explode(',', env('ANDROID_SHA256_CERT_FINGERPRINTS', ''))
     )),
+    'latest_version' => env('APP_LATEST_VERSION', '2.2.2'),
+    'min_supported_version' => env('APP_MIN_SUPPORTED_VERSION', '2.0.0'),
+    'force_update' => filter_var(env('APP_FORCE_UPDATE', false), FILTER_VALIDATE_BOOLEAN),
+    'market_url' => env('APP_MARKET_URL', 'market://details?id=com.samrifa.antropometri'),
+    'release_notes' => env(
+        'APP_RELEASE_NOTES',
+        'Pembaruan Antropometri v2.2.2 tersedia dengan kepatuhan Android 16 (API 36), optimasi kecepatan & sinkronisasi offline/online, notifikasi klinis terpadu, serta peningkatan keamanan data.'
+    ),
+    'primary_admin_email' => strtolower((string) env('PRIMARY_ADMIN_EMAIL', 'antropometri@samrifa.com')),
+    'data_retention_soft_delete_days' => (int) env('DATA_RETENTION_SOFT_DELETE_DAYS', 60),
 
     /*
     |--------------------------------------------------------------------------
