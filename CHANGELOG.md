@@ -2,6 +2,14 @@
 
 Semua perubahan penting pada platform **Antropometri Backend (Laravel 12)** didokumentasikan pada berkas ini.
 
+## [v2.2.5] - 2026-12-16
+
+### Redesain Halaman Detail Kartu Pasien Web, Perbaikan Ekspor/Impor, & API Cek Versi
+- Merancang ulang penuh halaman detail hasil scan QR kartu pasien (`patient-card.blade.php` & `app-link-fallback.blade.php`) dengan gaya klinis bersih, responsif penuh di HP/desktop/cetak A4, indikator selisih pertumbuhan, deep-link token aman, serta penyangkalan independen.
+- Memperbaiki alur ekspor PDF & Excel (`ExportController`, `ExportService`, `StatisticsService`, `reports/summary.blade.php`): normalisasi kategori `Ibu Hamil` -> `bumil`, isolasi data statistik Petugas vs Admin, proteksi null subject, dan warna grafik status KEK.
+- Memperbaiki impor Excel (`MeasurementsImport`) untuk format tanggal Indonesia `dd/mm/yyyy` dan flag hamil `IYA`.
+- Meningkatkan `VersionController` (`/api/version/check`) agar menerima `current_version` dan mengembalikan `update_available` & `must_update` untuk integrasi deteksi versi v2.2.5.
+
 ## [v2.2.4] - 2026-12-15
 
 ### Penyeragaman Nama Aplikasi & Sinkronisasi Versi v2.2.4
