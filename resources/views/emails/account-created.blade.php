@@ -3,7 +3,7 @@
 
 Halo, **{{ $userName }}**,
 
-Administrator (**{{ $adminName }}**) telah mendaftarkan akun Anda pada sistem **Antropometri Indonesia** (standar WHO Child Growth 2006 &amp; Permenkes RI No. 2 Tahun 2020).
+Administrator (**{{ $adminName }}**) telah mendaftarkan akun Anda pada sistem **Antropometri** (standar WHO Child Growth 2006 &amp; Permenkes RI No. 2 Tahun 2020).
 
 <x-mail::table>
 | Informasi Akun | Detail |

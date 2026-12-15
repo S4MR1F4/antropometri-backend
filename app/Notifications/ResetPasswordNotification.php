@@ -33,7 +33,7 @@ class ResetPasswordNotification extends Notification
         $expiresMinutes = (int) config('auth.passwords.' . config('auth.defaults.passwords') . '.expire', 60);
 
         return (new MailMessage)
-            ->subject('Kode Pemulihan Kata Sandi - Antropometri Indonesia')
+            ->subject('Kode Pemulihan Kata Sandi - Antropometri')
             ->markdown('emails.reset-password', [
                 'userName' => $notifiable->name ?? 'Pengguna',
                 'userEmail' => $notifiable->email ?? '-',

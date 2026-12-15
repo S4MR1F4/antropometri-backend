@@ -4,7 +4,7 @@
     $logoUrl = $appBase . '/landing-assets/images/icon.png';
     $brandName = trim((string) $slot);
     if ($brandName === '' || strtolower($brandName) === 'laravel') {
-        $brandName = 'Antropometri Indonesia';
+        $brandName = 'Antropometri';
     }
 @endphp
 <tr>

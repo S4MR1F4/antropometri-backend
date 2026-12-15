@@ -1,9 +1,9 @@
 <x-mail::message>
-# Selamat Datang di Antropometri Indonesia
+# Selamat Datang di Antropometri
 
 Halo, **{{ $userName }}**,
 
-Terima kasih telah bergabung dengan **Antropometri Indonesia** — platform pencatatan antropometri dan evaluasi status gizi berstandar **WHO Child Growth Standards 2006** dan **Permenkes RI No. 2 Tahun 2020**.
+Terima kasih telah bergabung dengan **Antropometri** — platform pencatatan antropometri dan evaluasi status gizi berstandar **WHO Child Growth Standards 2006** dan **Permenkes RI No. 2 Tahun 2020**.
 
 Akun Anda telah aktif dan siap digunakan untuk layanan pemantauan gizi secara online maupun offline.
 

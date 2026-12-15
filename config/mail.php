@@ -112,7 +112,7 @@ return [
 
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'noreply@antropometri.samrifa.com'),
-        'name' => env('MAIL_FROM_NAME', 'Antropometri Indonesia'),
+        'name' => env('MAIL_FROM_NAME', 'Antropometri'),
     ],
 
 ];

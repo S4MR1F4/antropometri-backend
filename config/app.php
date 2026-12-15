@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Antropometri Indonesia'),
+    'name' => env('APP_NAME', 'Antropometri'),
 
     /*
     |--------------------------------------------------------------------------

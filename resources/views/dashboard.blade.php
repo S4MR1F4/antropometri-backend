@@ -27,7 +27,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Antropometri Indonesia | Sistem Pemantauan Gizi Nasional &amp; Standar Baku Klinis</title>
+    <title>Antropometri | Sistem Pemantauan Gizi Nasional &amp; Standar Baku Klinis</title>
     
     <!-- Meta SEO Komprehensif -->
     <meta name="description" content="Platform standar antropometri nasional untuk pemantauan pertumbuhan dan status gizi balita, remaja, dewasa, dan ibu hamil. Mengacu standar WHO Child Growth 2006 dan Permenkes No. 2/2020 dengan kalkulator Z-score akurat, enkripsi lokal AES-256, format round-trip Excel dua arah, dan aplikasi Android offline-first.">
@@ -38,16 +38,16 @@
 
     <!-- OpenGraph (OG) Meta Tags -->
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Antropometri Indonesia | Sistem Pemantauan Gizi &amp; Standar Klinis">
+    <meta property="og:title" content="Antropometri | Sistem Pemantauan Gizi &amp; Standar Klinis">
     <meta property="og:description" content="Platform pencatatan antropometri dan penilaian status gizi terintegrasi untuk Posyandu, Puskesmas, dan Tenaga Medis Indonesia berstandar WHO 2006 dan Permenkes No. 2/2020.">
     <meta property="og:url" content="{{ url('/') }}">
-    <meta property="og:site_name" content="Antropometri Indonesia">
+    <meta property="og:site_name" content="Antropometri">
     <meta property="og:locale" content="id_ID">
     <meta property="og:image" content="{{ url('/landing-assets/images/icon.png') }}">
 
     <!-- Twitter Card Meta Tags -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Antropometri Indonesia | Sistem Pemantauan Gizi &amp; Standar Klinis">
+    <meta name="twitter:title" content="Antropometri | Sistem Pemantauan Gizi &amp; Standar Klinis">
     <meta name="twitter:description" content="Kalkulator status gizi WHO 2006 &amp; Permenkes No. 2/2020, format round-trip Excel, dan aplikasi Android offline-first.">
     <meta name="twitter:image" content="{{ url('/landing-assets/images/icon.png') }}">
 
@@ -67,7 +67,7 @@
           '@type' => 'MedicalWebPage',
           '@id' => url('/') . '#webpage',
           'url' => url('/'),
-          'name' => 'Antropometri Indonesia - Sistem Pemantauan Status Gizi Nasional',
+          'name' => 'Antropometri - Sistem Pemantauan Status Gizi Nasional',
           'description' => 'Platform pencatatan antropometri klinis dan evaluasi status gizi berbasis standar baku WHO 2006 dan Permenkes No. 2 Tahun 2020.',
           'inLanguage' => 'id-ID',
           'about' => [
@@ -1595,7 +1595,7 @@
     <div class="navbar-outer">
         <header class="navbar">
             <div class="nav-content">
-                <a href="/" class="brand-logo" title="Beranda Antropometri Indonesia">
+                <a href="/" class="brand-logo" title="Beranda Antropometri">
                     <img src="/landing-assets/images/icon.png" alt="Logo Antropometri" class="logo-icon">
                     <div class="brand-text">
                         <h1>Antropometri</h1>
@@ -2430,7 +2430,7 @@
                 <div class="footer-brand">
                     <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
                         <img src="/landing-assets/images/icon.png" alt="Logo Antropometri" style="width: 34px; height: 34px; border-radius: var(--radius-xs); object-fit: cover;">
-                        <h4 style="margin: 0; font-size: 17px;">Antropometri Indonesia</h4>
+                        <h4 style="margin: 0; font-size: 17px;">Antropometri</h4>
                     </div>
                     <p>Platform independen (non-pemerintah) pengukuran antropometri dan penilaian status gizi yang dikembangkan oleh SAMRIFA Studio Teknologi. Aplikasi ini <strong>tidak berafiliasi dengan dan tidak mewakili</strong> Kemenkes RI atau instansi pemerintah mana pun. Sumber referensi publik: <a href="https://peraturan.bpk.go.id/Details/152505/permenkes-no-2-tahun-2020" target="_blank" rel="noopener" style="color: #6ee7b7; text-decoration: underline;">Permenkes No. 2/2020 (JDIH BPK RI)</a>, <a href="https://kemkes.go.id" target="_blank" rel="noopener" style="color: #6ee7b7; text-decoration: underline;">kemkes.go.id</a>, dan <a href="https://www.who.int/tools/child-growth-standards" target="_blank" rel="noopener" style="color: #6ee7b7; text-decoration: underline;">WHO 2006</a>.</p>
                 </div>

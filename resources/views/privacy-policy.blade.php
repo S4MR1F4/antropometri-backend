@@ -1,5 +1,5 @@
 @php
-    $appName = 'Antropometri Indonesia';
+    $appName = 'Antropometri';
     $canonicalUrl = rtrim(config('app.url'), '/') . '/privacy-policy';
     $playStoreUrl = config('app.mobile_play_store_url');
 @endphp
@@ -9,13 +9,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kebijakan Privasi | {{ $appName }}</title>
-    <meta name="description" content="Kebijakan privasi aplikasi Antropometri Indonesia terkait data pasien, pengukuran, akun petugas, sinkronisasi offline-online, log aktivitas, dan hak pengguna.">
+    <meta name="description" content="Kebijakan privasi aplikasi Antropometri terkait data pasien, pengukuran, akun petugas, sinkronisasi offline-online, log aktivitas, dan hak pengguna.">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="{{ $canonicalUrl }}">
     <link rel="icon" href="{{ asset('landing-assets/images/icon.png') }}">
     <meta property="og:type" content="article">
     <meta property="og:title" content="Kebijakan Privasi {{ $appName }}">
-    <meta property="og:description" content="Penjelasan ringkas penggunaan dan perlindungan data pada aplikasi Antropometri Indonesia.">
+    <meta property="og:description" content="Penjelasan ringkas penggunaan dan perlindungan data pada aplikasi Antropometri.">
     <meta property="og:url" content="{{ $canonicalUrl }}">
     <meta property="og:image" content="{{ asset('landing-assets/images/icon.png') }}">
 

@@ -1,5 +1,5 @@
 @php
-    $appName = 'Antropometri Indonesia';
+    $appName = 'Antropometri';
     $canonicalUrl = rtrim(config('app.url'), '/') . '/terms';
     $playStoreUrl = config('app.mobile_play_store_url');
 @endphp
@@ -9,13 +9,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Syarat dan Ketentuan Layanan | {{ $appName }}</title>
-    <meta name="description" content="Syarat dan ketentuan penggunaan aplikasi dan platform independen Antropometri Indonesia untuk pemantauan status gizi.">
+    <meta name="description" content="Syarat dan ketentuan penggunaan aplikasi dan platform independen Antropometri untuk pemantauan status gizi.">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="{{ $canonicalUrl }}">
     <link rel="icon" href="{{ asset('landing-assets/images/icon.png') }}">
     <meta property="og:type" content="article">
     <meta property="og:title" content="Syarat &amp; Ketentuan Layanan {{ $appName }}">
-    <meta property="og:description" content="Ketentuan operasional, standar klinis WHO/Permenkes, penafian medis, dan perlindungan data Antropometri Indonesia.">
+    <meta property="og:description" content="Ketentuan operasional, standar klinis WHO/Permenkes, penafian medis, dan perlindungan data Antropometri.">
     <meta property="og:url" content="{{ $canonicalUrl }}">
     <meta property="og:image" content="{{ asset('landing-assets/images/icon.png') }}">
 
@@ -241,7 +241,7 @@
         <div class="hero">
             <div class="eyebrow">KETENTUAN LAYANAN &amp; INTEGRITAS KLINIS</div>
             <h1>Syarat dan Ketentuan Penggunaan</h1>
-            <p>Ketentuan operasional, standar baku pengukuran antropometri, batasan tanggung jawab medis, dan tata kelola perlindungan data pada ekosistem aplikasi Antropometri Indonesia.</p>
+            <p>Ketentuan operasional, standar baku pengukuran antropometri, batasan tanggung jawab medis, dan tata kelola perlindungan data pada ekosistem aplikasi Antropometri.</p>
             <div class="updated">Terakhir diperbarui: 15 Desember 2026</div>
         </div>
 
@@ -275,7 +275,7 @@
         <section>
             <h2>3. Penafian Medis (Medical Disclaimer)</h2>
             <div class="callout">
-                <strong>PENTING:</strong> Sistem Antropometri Indonesia dirancang sebagai instrumen bantu skrining awal, pencatatan digital lapangan, dan pemantauan epidemiologis. Hasil analisis status gizi, z-score, dan rekomendasi nutrisi yang disajikan oleh sistem BUKAN merupakan pengganti diagnosis medis definitif atau anjuran tindakan klinis dari dokter atau dokter spesialis anak/gizi klinis.
+                <strong>PENTING:</strong> Sistem Antropometri dirancang sebagai instrumen bantu skrining awal, pencatatan digital lapangan, dan pemantauan epidemiologis. Hasil analisis status gizi, z-score, dan rekomendasi nutrisi yang disajikan oleh sistem BUKAN merupakan pengganti diagnosis medis definitif atau anjuran tindakan klinis dari dokter atau dokter spesialis anak/gizi klinis.
             </div>
             <p>Setiap tindakan medis atau intervensi terapi terhadap subjek yang terindikasi gizi buruk, stunting kronis, atau penyakit penyerta wajib dirujuk ke fasilitas pelayanan kesehatan tingkat pertama (Puskesmas) atau rumah sakit rujukan.</p>
         </section>

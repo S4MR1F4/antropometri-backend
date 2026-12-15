@@ -29,7 +29,7 @@ class WelcomeNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Selamat Datang di Antropometri Indonesia')
+            ->subject('Selamat Datang di Antropometri')
             ->markdown('emails.welcome', [
                 'userName' => $notifiable->name ?? 'Petugas',
                 'userEmail' => $notifiable->email ?? '-',
@@ -47,7 +47,7 @@ class WelcomeNotification extends Notification
     public function toArray(object $notifiable): array
     {
         return [
-            'title' => 'Selamat Datang di Antropometri Indonesia',
+            'title' => 'Selamat Datang di Antropometri',
             'message' => 'Akun Anda aktif dan siap digunakan untuk pemantauan status gizi secara online maupun offline.',
             'type' => 'welcome',
             'severity' => 'success',

@@ -3,7 +3,7 @@
 
 Yth. **{{ $recipientName }}** ({{ $roleLabel }}),
 
-Berikut adalah laporan ringkasan operasional dan status gizi **Antropometri Indonesia** untuk periode **{{ $periodLabel }}**.
+Berikut adalah laporan ringkasan operasional dan status gizi **Antropometri** untuk periode **{{ $periodLabel }}**.
 
 @if($criticalCount > 0)
 > **PERHATIAN KLINIS:** Terdapat **{{ $criticalCount }} pemeriksaan berisiko tinggi** (Gizi Buruk, Gizi Kurang, Stunting, KEK, atau Obesitas) pada periode ini yang memerlukan pemantauan dan intervensi lanjutan.
@@ -61,6 +61,6 @@ Buka Dashboard &amp; Notifikasi di Aplikasi
 </x-mail::button>
 
 <x-slot:subcopy>
-Laporan dibuat otomatis pada {{ $generatedAt }} WIB oleh Sistem Informasi Antropometri Indonesia.
+Laporan dibuat otomatis pada {{ $generatedAt }} WIB oleh Sistem Informasi Antropometri.
 </x-slot:subcopy>
 </x-mail::message>
