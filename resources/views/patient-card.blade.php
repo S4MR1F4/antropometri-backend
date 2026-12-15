@@ -1,961 +1,1358 @@
+@php
+    $classifyTone = function (?string $status): string {
+        if (!$status) return 'neutral';
+        $s = strtolower($status);
+        if (
+            str_contains($s, 'buruk') ||
+            str_contains($s, 'sangat pendek') ||
+            str_contains($s, 'sangat kurus') ||
+            str_contains($s, 'obesitas') ||
+            (str_contains($s, 'kek') && !str_contains($s, 'tidak') && !str_contains($s, 'normal'))
+        ) {
+            return 'danger';
+        }
+        if (
+            str_contains($s, 'kurang') ||
+            str_contains($s, 'pendek') ||
+            str_contains($s, 'kurus') ||
+            str_contains($s, 'lebih') ||
+            str_contains($s, 'gemuk') ||
+            str_contains($s, 'risiko') ||
+            str_contains($s, 'wasting') ||
+            str_contains($s, 'stunt')
+        ) {
+            return 'warning';
+        }
+        if (str_contains($s, 'normal') || str_contains($s, 'baik') || str_contains($s, 'ideal')) {
+            return 'success';
+        }
+        return 'neutral';
+    };
+
+    $weightDelta = ($latest && $previous && $latest->weight !== null && $previous->weight !== null)
+        ? round((float) $latest->weight - (float) $previous->weight, 1)
+        : null;
+    $heightDelta = ($latest && $previous && $latest->height !== null && $previous->height !== null)
+        ? round((float) $latest->height - (float) $previous->height, 1)
+        : null;
+
+    $isMale = strtoupper((string) ($subject->gender ?? '')) === 'L';
+    $examinerName = $latest?->user?->name ?? $subject->user?->name ?? 'Petugas Pemeriksa';
+    $patientCode = '#' . str_pad((string) $subject->id, 5, '0', STR_PAD_LEFT);
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kartu Pasien - {{ $subject->name }} | Antropometri</title>
+    <meta name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/png" href="{{ asset('landing-assets/images/icon.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('landing-assets/images/icon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
+
     <style>
         :root {
-            --primary: #0D9488;
-            --primary-dark: #0F766E;
-            --primary-light: #CCFBF1;
-            --primary-bg: #F0FDFA;
-            --text-main: #0F172A;
-            --text-muted: #64748B;
-            --border-color: #E2E8F0;
-            --card-bg: #FFFFFF;
-            --success: #10B981;
-            --success-bg: #ECFDF5;
-            --warning: #F59E0B;
-            --warning-bg: #FFFBEB;
-            --danger: #EF4444;
-            --danger-bg: #FEF2F2;
-            --info: #0284C7;
-            --info-bg: #F0F9FF;
+            --brand-900: #1B4332;
+            --brand-700: #246B4A;
+            --brand-100: #E7F3EC;
+            --brand-50: #F4F9F6;
+
+            --canvas: #F5F6F4;
+            --surface: #FFFFFF;
+            --surface-muted: #F8FAFC;
+            --border: #E2E8F0;
+            --border-strong: #CBD5E1;
+
+            --ink-900: #0F172A;
+            --ink-700: #334155;
+            --ink-500: #64748B;
+
+            --ok-fg: #065F46;
+            --ok-bg: #ECFDF5;
+            --ok-border: #A7F3D0;
+
+            --warn-fg: #92400E;
+            --warn-bg: #FFFBEB;
+            --warn-border: #FDE68A;
+
+            --err-fg: #991B1B;
+            --err-bg: #FEF2F2;
+            --err-border: #FECACA;
+
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
         }
 
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
-            margin: 0;
-            padding: 0;
         }
 
         body {
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: #F8FAFC;
-            color: var(--text-main);
-            line-height: 1.5;
-            padding: 24px 16px;
+            margin: 0;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--canvas);
+            color: var(--ink-900);
+            line-height: 1.55;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .container {
-            max-width: 900px;
+        .visually-hidden:where(:not(:focus-within, :active)) {
+            position: absolute !important;
+            clip-path: inset(50%) !important;
+            overflow: hidden !important;
+            width: 1px !important;
+            height: 1px !important;
+            margin: -1px !important;
+            padding: 0 !important;
+            border: 0 !important;
+            white-space: nowrap !important;
+        }
+
+        .skip-link:focus {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            z-index: 100;
+            background: var(--brand-900);
+            color: #FFFFFF;
+            padding: 10px 16px;
+            border-radius: var(--radius-sm);
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        :where(a:any-link, button, [tabindex="0"]):focus-visible {
+            outline: 2px solid var(--brand-700);
+            outline-offset: 2px;
+        }
+
+        .tabular {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Sticky Top Header */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(255, 255, 255, 0.96);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-inner {
+            max-width: 960px;
             margin: 0 auto;
-        }
-
-        /* Top Action Bar (hidden when printing) */
-        .top-action-bar {
+            padding: 12px 16px;
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            margin-bottom: 20px;
+            justify-content: space-between;
             gap: 12px;
             flex-wrap: wrap;
         }
 
-        .brand-badge {
+        .brand-link {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            padding: 6px 14px;
-            background: var(--primary-bg);
-            border: 1px solid var(--primary-light);
-            border-radius: 999px;
-            color: var(--primary-dark);
-            font-size: 13px;
-            font-weight: 700;
-            letter-spacing: 0.5px;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--ink-900);
         }
 
-        .action-group {
+        .brand-logo {
+            width: 34px;
+            height: 34px;
+            aspect-ratio: 1;
+            border-radius: 9px;
+            object-fit: cover;
+            border: 1px solid var(--border);
+        }
+
+        .brand-text {
             display: flex;
-            gap: 10px;
+            flex-direction: column;
+            line-height: 1.2;
+        }
+
+        .brand-name {
+            font-size: 0.9375rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            color: var(--brand-900);
+        }
+
+        .brand-caption {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--ink-500);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
         }
 
         .btn {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            padding: 10px 18px;
-            border-radius: 10px;
-            font-size: 13px;
+            justify-content: center;
+            gap: 7px;
+            min-block-size: 38px;
+            padding: 0 14px;
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: 0.8125rem;
             font-weight: 700;
-            cursor: pointer;
             text-decoration: none;
-            transition: all 0.2s ease;
-            border: none;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+            white-space: nowrap;
         }
 
         .btn-primary {
-            background: var(--primary);
+            background: var(--brand-900);
             color: #FFFFFF;
-            box-shadow: 0 4px 12px rgba(13, 148, 136, 0.2);
         }
 
         .btn-primary:hover {
-            background: var(--primary-dark);
+            background: var(--brand-700);
         }
 
-        .btn-outline {
-            background: #FFFFFF;
-            color: var(--text-main);
-            border: 1px solid var(--border-color);
+        .btn-secondary {
+            background: var(--surface);
+            color: var(--ink-900);
+            border-color: var(--border-strong);
         }
 
-        .btn-outline:hover {
-            background: #F1F5F9;
+        .btn-secondary:hover {
+            background: var(--surface-muted);
         }
 
-        /* Main Card */
-        .patient-card {
-            background: var(--card-bg);
-            border-radius: 20px;
-            border: 1px solid var(--border-color);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+        .btn-ghost {
+            background: var(--brand-50);
+            color: var(--brand-900);
+            border-color: var(--brand-100);
+        }
+
+        .btn-ghost:hover {
+            background: var(--brand-100);
+        }
+
+        @media (pointer: coarse) {
+            .btn {
+                min-block-size: 44px;
+                padding: 0 16px;
+            }
+        }
+
+        /* Main Sheet Container */
+        .page-shell {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 24px 16px 48px;
+        }
+
+        .record-sheet {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-top: 4px solid var(--brand-900);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
             overflow: hidden;
-            margin-bottom: 24px;
         }
 
-        /* Card Header */
-        .card-header {
-            background: linear-gradient(135deg, #0F766E 0%, #0D9488 100%);
-            color: #FFFFFF;
-            padding: 28px 32px;
-            position: relative;
+        .sheet-section {
+            padding: 24px 28px;
+            border-bottom: 1px solid var(--border);
         }
 
-        .header-content {
+        .sheet-section:last-child {
+            border-bottom: none;
+        }
+
+        /* Identity Header */
+        .identity-top {
             display: flex;
-            justify-content: space-between;
             align-items: flex-start;
-            gap: 20px;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
         }
 
-        .header-title-box h1 {
-            font-size: 20px;
+        .doc-eyebrow {
+            font-size: 0.72rem;
             font-weight: 800;
-            letter-spacing: 0.5px;
             text-transform: uppercase;
-            margin-bottom: 4px;
+            letter-spacing: 0.08em;
+            color: var(--brand-700);
+            margin-bottom: 6px;
         }
 
-        .header-subtitle {
-            font-size: 13px;
-            color: #CCFBF1;
-            font-weight: 500;
+        .patient-title {
+            margin: 0;
+            font-size: clamp(1.375rem, 1.05rem + 1.2vw, 1.875rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--ink-900);
+            line-height: 1.2;
         }
 
-        .verified-badge {
-            display: inline-flex;
+        .identity-tags {
+            display: flex;
             align-items: center;
-            gap: 6px;
-            padding: 4px 12px;
-            background: rgba(255, 255, 255, 0.15);
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 700;
+            gap: 8px;
+            flex-wrap: wrap;
             margin-top: 10px;
         }
 
-        /* Biodata Section */
-        .biodata-section {
-            padding: 28px 32px;
-            background: #FFFFFF;
-            border-bottom: 1px solid var(--border-color);
-            display: block;
-        }
-
-        .bio-item-highlight {
-            background: #F0FDF4 !important;
-            border-color: #BBF7D0 !important;
-        }
-
-        /* Official Endorsement & Bottom Right QR Section */
-        .verification-footer-section {
-            padding: 24px 32px;
-            background: #F8FAFC;
-            border-top: 1px solid var(--border-color);
-            display: flex;
-            justify-content: space-between;
+        .pill {
+            display: inline-flex;
             align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            border: 1px solid transparent;
+        }
+
+        .pill-male {
+            background: #EFF6FF;
+            color: #1D4ED8;
+            border-color: #BFDBFE;
+        }
+
+        .pill-female {
+            background: #FDF2F8;
+            color: #BE185D;
+            border-color: #FBCFE8;
+        }
+
+        .pill-category {
+            background: var(--brand-50);
+            color: var(--brand-900);
+            border-color: var(--brand-100);
+        }
+
+        .pill-code {
+            background: var(--surface-muted);
+            color: var(--ink-700);
+            border-color: var(--border);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .record-status-meta {
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+        }
+
+        .record-meta-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-500);
+        }
+
+        .record-meta-date {
+            font-size: 0.875rem;
+            font-weight: 700;
+            color: var(--ink-900);
+        }
+
+        /* Demographics Definition Grid */
+        .demo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 12px;
+            margin: 0;
+        }
+
+        .demo-card {
+            background: var(--surface-muted);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+        }
+
+        .demo-card-pregnant {
+            background: var(--ok-bg);
+            border-color: var(--ok-border);
+        }
+
+        .demo-card dt {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-500);
+            margin-bottom: 3px;
+        }
+
+        .demo-card dd {
+            margin: 0;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--ink-900);
+        }
+
+        /* Section Headings */
+        .section-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .section-heading {
+            margin: 0;
+            font-size: clamp(0.95rem, 0.9rem + 0.25vw, 1.05rem);
+            font-weight: 800;
+            color: var(--ink-900);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-heading svg {
+            color: var(--brand-700);
+            flex-shrink: 0;
+        }
+
+        .section-sub {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--ink-500);
+        }
+
+        /* Anthropometric Metrics Row */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .metric-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+        }
+
+        .metric-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--ink-500);
+            margin-bottom: 6px;
+        }
+
+        .metric-row {
+            display: flex;
+            align-items: baseline;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .metric-value {
+            font-size: clamp(1.35rem, 1.15rem + 0.6vw, 1.6rem);
+            font-weight: 800;
+            color: var(--ink-900);
+            line-height: 1.1;
+        }
+
+        .metric-unit {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--ink-500);
+        }
+
+        .metric-delta {
+            margin-top: 6px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--brand-700);
+        }
+
+        /* Clinical Status Grid */
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .status-tile {
+            padding: 12px 14px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--surface-muted);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .status-tile[data-tone="success"] {
+            background: var(--ok-bg);
+            border-color: var(--ok-border);
+            color: var(--ok-fg);
+        }
+
+        .status-tile[data-tone="warning"] {
+            background: var(--warn-bg);
+            border-color: var(--warn-border);
+            color: var(--warn-fg);
+        }
+
+        .status-tile[data-tone="danger"] {
+            background: var(--err-bg);
+            border-color: var(--err-border);
+            color: var(--err-fg);
+        }
+
+        .status-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            opacity: 0.88;
+        }
+
+        .status-value {
+            font-size: 0.92rem;
+            font-weight: 800;
+            line-height: 1.3;
+        }
+
+        /* Clinical Note */
+        .clinical-note {
+            background: var(--brand-50);
+            border: 1px solid var(--brand-100);
+            border-left: 3px solid var(--brand-700);
+            border-radius: var(--radius-sm);
+            padding: 13px 16px;
+            font-size: 0.85rem;
+            color: var(--ink-700);
+        }
+
+        .clinical-note strong {
+            color: var(--brand-900);
+            display: block;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 3px;
+        }
+
+        /* Responsive Table (Modern Web Guidance: container-query stacked cards) */
+        .table-wrapper {
+            overflow-x: auto;
+            max-inline-size: 100%;
+            container-type: inline-size;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            background: var(--surface);
+        }
+
+        table.history-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 0.8125rem;
+            text-align: left;
+            --label-age: "Usia";
+            --label-weight: "Berat Badan";
+            --label-height: "Tinggi / Panjang";
+            --label-lila: "LILA";
+            --label-status: "Status Gizi";
+            --label-note: "Catatan / Rekomendasi";
+        }
+
+        table.history-table caption {
+            caption-side: top;
+            text-align: left;
+        }
+
+        table.history-table thead {
+            position: sticky;
+            inset-block-start: 0;
+            z-index: 1;
+        }
+
+        table.history-table th[scope="col"] {
+            background: var(--surface-muted);
+            color: var(--ink-500);
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 11px 14px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        table.history-table tbody th[scope="row"],
+        table.history-table tbody td {
+            padding: 12px 14px;
+            border-bottom: 1px solid #F1F5F9;
+            color: var(--ink-900);
+            vertical-align: middle;
+        }
+
+        table.history-table tbody th[scope="row"] {
+            font-weight: 700;
+            white-space: nowrap;
+            background: var(--surface);
+        }
+
+        table.history-table tbody tr:last-child th,
+        table.history-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        table.history-table tbody tr:hover th,
+        table.history-table tbody tr:hover td {
+            background: #FAFBF9;
+        }
+
+        .cell-note {
+            max-width: 240px;
+            color: var(--ink-700);
+            font-size: 0.78rem;
+            line-height: 1.45;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 9px;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .status-badge[data-tone="success"] {
+            background: var(--ok-bg);
+            border-color: var(--ok-border);
+            color: var(--ok-fg);
+        }
+
+        .status-badge[data-tone="warning"] {
+            background: var(--warn-bg);
+            border-color: var(--warn-border);
+            color: var(--warn-fg);
+        }
+
+        .status-badge[data-tone="danger"] {
+            background: var(--err-bg);
+            border-color: var(--err-border);
+            color: var(--err-fg);
+        }
+
+        .status-badge[data-tone="neutral"] {
+            background: var(--surface-muted);
+            border-color: var(--border);
+            color: var(--ink-700);
+        }
+
+        @container (width < 600px) {
+            .table-wrapper {
+                border: none;
+                background: transparent;
+                overflow: visible;
+            }
+
+            table.history-table,
+            table.history-table tbody,
+            table.history-table tr,
+            table.history-table th,
+            table.history-table td {
+                display: block;
+            }
+
+            table.history-table thead {
+                display: none;
+            }
+
+            table.history-table tbody tr {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: var(--radius-md);
+                margin-block-end: 12px;
+                overflow: hidden;
+            }
+
+            table.history-table tbody tr:last-child {
+                margin-block-end: 0;
+            }
+
+            table.history-table tbody th[scope="row"] {
+                background: var(--surface-muted);
+                border-bottom: 1px solid var(--border);
+                padding: 10px 14px;
+                font-size: 0.82rem;
+                color: var(--brand-900);
+            }
+
+            table.history-table tbody td {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                gap: 12px;
+                padding: 8px 14px;
+                border-bottom: 1px solid #F1F5F9;
+                text-align: right;
+            }
+
+            table.history-table tbody td::before {
+                font-size: 0.72rem;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                color: var(--ink-500);
+                text-align: left;
+                flex-shrink: 0;
+            }
+
+            table.history-table tbody td:nth-child(2)::before { content: var(--label-age); }
+            table.history-table tbody td:nth-child(3)::before { content: var(--label-weight); }
+            table.history-table tbody td:nth-child(4)::before { content: var(--label-height); }
+            table.history-table tbody td:nth-child(5)::before { content: var(--label-lila); }
+            table.history-table tbody td:nth-child(6)::before { content: var(--label-status); }
+            table.history-table tbody td:nth-child(7)::before { content: var(--label-note); }
+
+            .cell-note {
+                max-width: none;
+                text-align: right;
+            }
+        }
+
+        /* Verification & QR Footer */
+        .verification-grid {
+            background: var(--surface-muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
             gap: 24px;
             flex-wrap: wrap;
         }
 
-        .endorsement-left {
-            flex: 1;
-            min-width: 280px;
+        .verify-info {
+            flex: 1 1 300px;
         }
 
-        .endorsement-title {
-            font-size: 11px;
+        .verify-eyebrow {
+            font-size: 0.72rem;
             font-weight: 800;
-            color: var(--primary-dark);
             text-transform: uppercase;
-            letter-spacing: 0.75px;
+            letter-spacing: 0.08em;
+            color: var(--brand-700);
             margin-bottom: 6px;
         }
 
-        .endorsement-desc {
-            font-size: 12px;
-            color: var(--text-muted);
-            margin-bottom: 12px;
-            line-height: 1.5;
+        .verify-desc {
+            margin: 0 0 14px;
+            font-size: 0.82rem;
+            color: var(--ink-700);
         }
 
-        .endorsement-meta {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            font-size: 11px;
-            color: var(--text-main);
-            margin-bottom: 14px;
-        }
-
-        .endorsement-buttons {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .endorsement-right {
-            display: flex;
-            justify-content: flex-end;
-            align-items: center;
-        }
-
-        .qr-stamp-box {
-            background: #FFFFFF;
-            border: 2px solid var(--primary-light);
-            border-radius: 16px;
-            padding: 12px;
-            text-align: center;
-            box-shadow: 0 4px 12px rgba(13, 148, 136, 0.08);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .qr-stamp-label {
-            font-size: 10px;
-            font-weight: 800;
-            color: var(--primary-dark);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .qr-stamp-sub {
-            font-size: 9px;
-            color: var(--text-muted);
-            font-weight: 600;
-        }
-
-        .patient-main-info {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .patient-name-row {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        .patient-name {
-            font-size: 24px;
-            font-weight: 800;
-            color: var(--text-main);
-        }
-
-        .gender-tag {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 4px 12px;
-            border-radius: 8px;
-            font-size: 12px;
-            font-weight: 700;
-        }
-
-        .gender-l {
-            background: #E0F2FE;
-            color: #0369A1;
-        }
-
-        .gender-p {
-            background: #FCE7F3;
-            color: #BE185D;
-        }
-
-        .biodata-grid {
+        .verify-meta {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-            gap: 14px;
-            margin-top: 6px;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 8px 16px;
+            margin: 0 0 16px;
+            font-size: 0.78rem;
+            color: var(--ink-500);
         }
 
-        .bio-item {
-            background: #F8FAFC;
-            padding: 10px 14px;
-            border-radius: 10px;
-            border: 1px solid #EDF2F7;
+        .verify-meta strong {
+            display: block;
+            color: var(--ink-900);
+            font-size: 0.82rem;
         }
 
-        .bio-label {
-            font-size: 11px;
-            font-weight: 700;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 2px;
+        .verify-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
         }
 
-        .bio-value {
-            font-size: 14px;
-            font-weight: 700;
-            color: var(--text-main);
-        }
-
-        /* QR Code Container */
-        .qr-card-box {
-            background: #FFFFFF;
-            border: 2px dashed var(--primary);
-            border-radius: 16px;
+        .qr-frame {
+            background: var(--surface);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
             padding: 14px;
-            text-align: center;
-            min-width: 140px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
+            text-align: center;
         }
 
-        .qr-placeholder {
-            width: 110px;
-            height: 110px;
-            background: #FFFFFF;
+        .qr-canvas {
+            width: 116px;
+            height: 116px;
+            aspect-ratio: 1;
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
         .qr-label {
-            font-size: 10px;
+            font-size: 0.7rem;
             font-weight: 800;
-            color: var(--primary-dark);
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.06em;
+            color: var(--brand-900);
         }
 
-        /* Latest Measurement Summary Banner */
-        .latest-summary-section {
-            padding: 24px 32px;
-            background: #FAFDFB;
-            border-bottom: 1px solid var(--border-color);
+        .qr-sub {
+            font-size: 0.68rem;
+            color: var(--ink-500);
+            font-weight: 600;
         }
 
-        .section-headline {
+        /* Non-Government Compliance Footer */
+        .sheet-footer {
+            padding: 18px 28px;
+            background: var(--surface);
+            font-size: 0.75rem;
+            color: var(--ink-500);
             display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 16px;
-        }
-
-        .headline-title {
-            font-size: 14px;
-            font-weight: 800;
-            color: var(--primary-dark);
-            text-transform: uppercase;
-            letter-spacing: 0.75px;
-            display: flex;
-            align-items: center;
+            flex-direction: column;
             gap: 8px;
         }
 
-        .headline-date {
-            font-size: 12px;
-            color: var(--text-muted);
-            font-weight: 600;
-        }
-
-        .metrics-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-            gap: 12px;
-            margin-bottom: 16px;
-        }
-
-        .metric-box {
-            background: #FFFFFF;
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 12px 14px;
-            text-align: center;
-        }
-
-        .metric-val {
-            font-size: 20px;
-            font-weight: 800;
-            color: var(--text-main);
-        }
-
-        .metric-unit {
-            font-size: 12px;
-            color: var(--text-muted);
-            font-weight: 600;
-        }
-
-        .metric-lbl {
-            font-size: 11px;
+        .sheet-footer a {
+            color: var(--brand-700);
             font-weight: 700;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            margin-top: 2px;
+            text-decoration: underline;
+            text-underline-offset: 2px;
         }
 
-        /* Status Pills Grid */
-        .status-pills-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 12px;
-            margin-bottom: 16px;
-        }
-
-        .status-card {
-            padding: 12px 16px;
-            border-radius: 12px;
-            border: 1px solid transparent;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .status-normal {
-            background: var(--success-bg);
-            border-color: #A7F3D0;
-            color: #065F46;
-        }
-
-        .status-warning {
-            background: var(--warning-bg);
-            border-color: #FDE68A;
-            color: #92400E;
-        }
-
-        .status-danger {
-            background: var(--danger-bg);
-            border-color: #FECACA;
-            color: #991B1B;
-        }
-
-        .status-card-header {
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            opacity: 0.85;
-            display: flex;
-            justify-content: space-between;
-        }
-
-        .status-card-val {
-            font-size: 14px;
-            font-weight: 800;
-        }
-
-        .recommendation-box {
-            background: #F0F9FF;
-            border-left: 4px solid var(--info);
-            border-radius: 8px;
-            padding: 12px 16px;
-            font-size: 13px;
-            color: #0C4A6E;
-        }
-
-        /* History Table Section */
-        .history-section {
-            padding: 28px 32px;
-        }
-
-        .table-responsive {
-            width: 100%;
-            overflow-x: auto;
-            margin-top: 12px;
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
-        }
-
-        table.history-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 12px;
-            text-align: left;
-            background: #FFFFFF;
-        }
-
-        table.history-table th {
-            background: #F8FAFC;
-            color: var(--text-muted);
-            font-weight: 800;
-            text-transform: uppercase;
-            padding: 12px 14px;
-            border-bottom: 1px solid var(--border-color);
-            letter-spacing: 0.5px;
-            white-space: nowrap;
-        }
-
-        table.history-table td {
-            padding: 12px 14px;
-            border-bottom: 1px solid #F1F5F9;
-            color: var(--text-main);
-            font-weight: 600;
-            white-space: nowrap;
-        }
-
-        table.history-table tr:last-child td {
-            border-bottom: none;
-        }
-
-        table.history-table tr:hover td {
-            background: #F8FAFC;
-        }
-
-        .badge {
-            display: inline-block;
-            padding: 3px 8px;
-            border-radius: 6px;
-            font-size: 11px;
-            font-weight: 700;
-        }
-
-        .card-footer {
-            padding: 20px 32px;
-            background: #F8FAFC;
-            border-top: 1px solid var(--border-color);
+        .footer-bottom-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-size: 11px;
-            color: var(--text-muted);
             flex-wrap: wrap;
-            gap: 12px;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+            font-size: 0.72rem;
         }
 
-        /* Print styles */
-        @media print {
-            body {
-                background: #FFFFFF;
-                padding: 0;
-            }
-            .container {
-                max-width: 100%;
-            }
-            .top-action-bar {
-                display: none !important;
-            }
-            .patient-card {
-                border: 1px solid #CBD5E1;
-                box-shadow: none;
-                border-radius: 10px;
-                page-break-after: avoid;
-            }
-            .card-header {
-                padding: 18px 24px;
-                background: #0F766E !important;
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-            }
-            .biodata-section, .latest-summary-section, .history-section {
-                padding: 16px 24px;
-            }
-            table.history-table th {
-                background: #F1F5F9 !important;
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-            }
-            .status-card {
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-            }
+        /* Live Region Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(16px);
+            background: var(--ink-900);
+            color: #FFFFFF;
+            padding: 10px 16px;
+            border-radius: var(--radius-sm);
+            font-size: 0.8125rem;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            z-index: 60;
+        }
+
+        .toast.is-visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
         }
 
         @media (max-width: 640px) {
-            .biodata-section {
-                grid-template-columns: 1fr;
+            .page-shell {
+                padding: 14px 12px 36px;
             }
-            .qr-card-box {
-                margin: 0 auto;
+            .sheet-section {
+                padding: 18px 16px;
             }
-            .card-header {
-                padding: 20px 18px;
+            .sheet-footer {
+                padding: 16px;
             }
-            .biodata-section, .latest-summary-section, .history-section {
-                padding: 18px;
+            .record-status-meta {
+                align-items: flex-start;
+                text-align: left;
+            }
+            .qr-frame {
+                width: 100%;
+            }
+        }
+
+        @media print {
+            body {
+                background: #FFFFFF;
+            }
+            .site-header,
+            .verify-actions,
+            .toast,
+            .skip-link {
+                display: none !important;
+            }
+            .page-shell {
+                max-width: 100%;
+                padding: 0;
+            }
+            .record-sheet {
+                border: 1px solid #CBD5E1;
+                box-shadow: none;
+                border-radius: 6px;
+            }
+            .sheet-section {
+                padding: 16px 20px;
+            }
+            .status-tile,
+            .status-badge,
+            .pill,
+            .clinical-note {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .table-wrapper {
+                overflow: visible;
+                container-type: normal;
             }
         }
     </style>
 </head>
 <body>
+    <a href="#main-content" class="skip-link visually-hidden">Langsung ke ringkasan pasien</a>
 
-<div class="container">
-    <!-- Top Action Bar -->
-    <div class="top-action-bar">
-        <div class="brand-badge">
-            <img src="{{ asset('landing-assets/images/icon.png') }}" alt="Logo Antropometri" style="width: 20px; height: 20px; border-radius: 6px; object-fit: cover;">
-            SISTEM ANTROPOMETRI NASIONAL
-        </div>
-        <div class="action-group">
-            <button onclick="window.print()" class="btn btn-primary">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="6 9 6 2 18 2 18 9"></polyline>
-                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-                    <rect x="6" y="14" width="12" height="8"></rect>
-                </svg>
-                Cetak / Simpan PDF
-            </button>
-            <a href="antropometri://card/{{ $subject->id }}" class="btn btn-outline" id="appLink">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
-                    <line x1="12" y1="18" x2="12.01" y2="18"></line>
-                </svg>
-                Buka di Aplikasi
+    <header class="site-header">
+        <div class="header-inner">
+            <a href="/" class="brand-link">
+                <img src="{{ asset('landing-assets/images/icon.png') }}" alt="Logo Antropometri" class="brand-logo" width="34" height="34">
+                <span class="brand-text">
+                    <span class="brand-name">Antropometri</span>
+                    <span class="brand-caption">Kartu Rekam Pertumbuhan</span>
+                </span>
             </a>
-        </div>
-    </div>
 
-    <!-- Patient Card -->
-    <div class="patient-card">
-        <!-- Card Header -->
-        <div class="card-header">
-            <div class="header-content" style="display: flex; align-items: center; gap: 16px;">
-                <img src="{{ asset('landing-assets/images/icon.png') }}" alt="Logo Antropometri" style="width: 48px; height: 48px; border-radius: 12px; object-fit: cover; box-shadow: 0 4px 12px rgba(0,0,0,0.15); border: 2px solid rgba(255,255,255,0.4);">
-                <div class="header-title-box">
-                    <h1>Kartu Tumbuh Kembang Pasien</h1>
-                    <div class="header-subtitle">Rekam Jejak Status Gizi & Pertumbuhan Standar Kemenkes RI</div>
-                    <div class="verified-badge">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                            <polyline points="9 12 11 14 15 10"/>
-                        </svg>
-                        DATA RESMI TERVERIFIKASI
-                    </div>
-                </div>
+            <div class="header-actions">
+                <button type="button" class="btn btn-secondary" id="copyLinkBtn">
+                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                    Salin Tautan
+                </button>
+                <button type="button" class="btn btn-primary" onclick="window.print()">
+                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                        <rect x="6" y="14" width="12" height="8"></rect>
+                    </svg>
+                    Cetak / PDF
+                </button>
+                <a href="{{ $appUrl }}" class="btn btn-ghost">
+                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                        <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                    </svg>
+                    Buka di Aplikasi
+                </a>
             </div>
         </div>
+    </header>
 
-        <!-- Biodata Section -->
-        <div class="biodata-section">
-            <div class="patient-main-info">
-                <div class="patient-name-row">
-                    <div class="patient-name">{{ $subject->name }}</div>
-                    @if(strtoupper($subject->gender ?? '') === 'L')
-                        <div class="gender-tag gender-l">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="10" cy="14" r="5"></circle>
-                                <line x1="19" y1="5" x2="13.6" y2="10.4"></line>
-                                <polyline points="19 10 19 5 14 5"></polyline>
-                            </svg>
-                            Laki-laki
+    <main id="main-content" class="page-shell">
+        <article class="record-sheet" aria-labelledby="patient-name-heading">
+            <!-- 1. Patient Identity -->
+            <section class="sheet-section">
+                <div class="identity-top">
+                    <div>
+                        <div class="doc-eyebrow">Rekam Digital Antropometri</div>
+                        <h1 id="patient-name-heading" class="patient-title">{{ $subject->name }}</h1>
+                        <div class="identity-tags">
+                            <span class="pill {{ $isMale ? 'pill-male' : 'pill-female' }}">
+                                {{ $isMale ? 'Laki-laki' : 'Perempuan' }}
+                            </span>
+                            <span class="pill pill-category">{{ $categoryLabel }}</span>
+                            <span class="pill pill-code tabular">ID {{ $patientCode }}</span>
                         </div>
-                    @else
-                        <div class="gender-tag gender-p">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="12" cy="10" r="5"></circle>
-                                <line x1="12" y1="15" x2="12" y2="21"></line>
-                                <line x1="9" y1="18" x2="15" y2="18"></line>
-                            </svg>
-                            Perempuan
-                        </div>
+                    </div>
+
+                    @if($latest && $latest->measurement_date)
+                    <div class="record-status-meta">
+                        <span class="record-meta-label">Pemeriksaan Terakhir</span>
+                        <span class="record-meta-date tabular">{{ $latest->measurement_date->translatedFormat('d F Y') }}</span>
+                    </div>
                     @endif
                 </div>
 
-                <div class="biodata-grid">
-                    <div class="bio-item">
-                        <div class="bio-label">Tanggal Lahir</div>
-                        <div class="bio-value">
-                            {{ $subject->date_of_birth ? $subject->date_of_birth->translatedFormat('d F Y') : '-' }}
-                        </div>
+                <dl class="demo-grid">
+                    <div class="demo-card">
+                        <dt>Tanggal Lahir</dt>
+                        <dd class="tabular">{{ $subject->date_of_birth ? $subject->date_of_birth->translatedFormat('d F Y') : '-' }}</dd>
                     </div>
-                    <div class="bio-item">
-                        <div class="bio-label">Usia Terkini</div>
-                        <div class="bio-value">
+                    <div class="demo-card">
+                        <dt>Usia Terkini</dt>
+                        <dd class="tabular">
                             @if($currentAgeYears > 0)
                                 {{ $currentAgeYears }} Thn ({{ $currentAgeMonths }} Bln)
                             @else
                                 {{ $currentAgeMonths }} Bulan
                             @endif
-                        </div>
+                        </dd>
                     </div>
-                    <div class="bio-item">
-                        <div class="bio-label">Orang Tua / Wali</div>
-                        <div class="bio-value">{{ $subject->parent_name ?: '-' }}</div>
+                    <div class="demo-card">
+                        <dt>Orang Tua / Wali</dt>
+                        <dd>{{ $subject->parent_name ?: '-' }}</dd>
                     </div>
-                    <div class="bio-item">
-                        <div class="bio-label">ID Pasien / Faskes</div>
-                        <div class="bio-value">#{{ str_pad($subject->id, 5, '0', STR_PAD_LEFT) }}</div>
+                    <div class="demo-card">
+                        <dt>Total Kunjungan</dt>
+                        <dd class="tabular">{{ $measurements->count() }} Pemeriksaan</dd>
                     </div>
                     @if($subject->pregnancy_start_date || ($latest && $latest->is_pregnant))
-                    <div class="bio-item bio-item-highlight">
-                        <div class="bio-label">Status Kehamilan</div>
-                        <div class="bio-value">
+                    <div class="demo-card demo-card-pregnant">
+                        <dt>Status Kehamilan</dt>
+                        <dd>
                             @if($latest && $latest->is_pregnant)
-                                Sedang Hamil ({{ $latest->gestational_age_weeks ? $latest->gestational_age_weeks . ' Mgg' : 'Trimester ' . ($latest->trimester ?? 1) }})
+                                Hamil ({{ $latest->gestational_age_weeks ? $latest->gestational_age_weeks . ' Mgg' : 'Trimester ' . ($latest->trimester ?? 1) }})
                             @else
                                 Riwayat Kehamilan Terdata
                             @endif
+                        </dd>
+                    </div>
+                    @endif
+                </dl>
+            </section>
+
+            @if($latest)
+            <!-- 2. Latest Examination Overview -->
+            <section class="sheet-section" aria-labelledby="latest-heading">
+                <div class="section-head">
+                    <h2 id="latest-heading" class="section-heading">
+                        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                        </svg>
+                        Ringkasan Pemeriksaan Terakhir
+                    </h2>
+                    <span class="section-sub tabular">
+                        Petugas: {{ $examinerName }}
+                    </span>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">Berat Badan</div>
+                        <div class="metric-row">
+                            <span class="metric-value tabular">{{ $latest->weight !== null ? number_format((float) $latest->weight, 1) : '-' }}</span>
+                            <span class="metric-unit">kg</span>
+                        </div>
+                        @if($weightDelta !== null)
+                            <div class="metric-delta tabular">
+                                {{ $weightDelta >= 0 ? '+' : '' }}{{ number_format($weightDelta, 1) }} kg dari kunjungan lalu
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-label">Tinggi / Panjang</div>
+                        <div class="metric-row">
+                            <span class="metric-value tabular">{{ $latest->height !== null ? number_format((float) $latest->height, 1) : '-' }}</span>
+                            <span class="metric-unit">cm</span>
+                        </div>
+                        @if($heightDelta !== null)
+                            <div class="metric-delta tabular">
+                                {{ $heightDelta >= 0 ? '+' : '' }}{{ number_format($heightDelta, 1) }} cm dari kunjungan lalu
+                            </div>
+                        @endif
+                    </div>
+
+                    @if($latest->bmi !== null)
+                    <div class="metric-card">
+                        <div class="metric-label">Indeks Massa Tubuh</div>
+                        <div class="metric-row">
+                            <span class="metric-value tabular">{{ number_format((float) $latest->bmi, 1) }}</span>
+                            <span class="metric-unit">kg/m²</span>
+                        </div>
+                    </div>
+                    @endif
+
+                    @if($latest->arm_circumference !== null)
+                    <div class="metric-card">
+                        <div class="metric-label">Lingkar Lengan (LILA)</div>
+                        <div class="metric-row">
+                            <span class="metric-value tabular">{{ number_format((float) $latest->arm_circumference, 1) }}</span>
+                            <span class="metric-unit">cm</span>
+                        </div>
+                    </div>
+                    @endif
+
+                    @if($latest->head_circumference !== null)
+                    <div class="metric-card">
+                        <div class="metric-label">Lingkar Kepala</div>
+                        <div class="metric-row">
+                            <span class="metric-value tabular">{{ number_format((float) $latest->head_circumference, 1) }}</span>
+                            <span class="metric-unit">cm</span>
+                        </div>
+                    </div>
+                    @endif
+
+                    @if($latest->waist_circumference !== null)
+                    <div class="metric-card">
+                        <div class="metric-label">Lingkar Perut</div>
+                        <div class="metric-row">
+                            <span class="metric-value tabular">{{ number_format((float) $latest->waist_circumference, 1) }}</span>
+                            <span class="metric-unit">cm</span>
                         </div>
                     </div>
                     @endif
                 </div>
-            </div>
-        </div>
 
-        @if($latest)
-        <!-- Latest Measurement Summary -->
-        <div class="latest-summary-section">
-            <div class="section-headline">
-                <div class="headline-title">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-                    </svg>
-                    Pemeriksaan Terakhir
-                </div>
-                <div class="headline-date">
-                    {{ $latest->measurement_date ? $latest->measurement_date->translatedFormat('d F Y') : '-' }}
-                </div>
-            </div>
+                @php
+                    $statusItems = [];
+                    if ($latest->status_bbu) {
+                        $statusItems[] = ['label' => 'Berat / Umur (BB/U)', 'z' => $latest->zscore_bbu, 'value' => $latest->status_bbu];
+                    }
+                    if ($latest->status_tbu) {
+                        $statusItems[] = ['label' => 'Tinggi / Umur (TB/U)', 'z' => $latest->zscore_tbu, 'value' => $latest->status_tbu];
+                    }
+                    if ($latest->status_bbtb) {
+                        $statusItems[] = ['label' => 'Berat / Tinggi (BB/TB)', 'z' => $latest->zscore_bbtb, 'value' => $latest->status_bbtb];
+                    }
+                    if ($latest->status_imtu) {
+                        $statusItems[] = ['label' => 'IMT / Umur (IMT/U)', 'z' => $latest->zscore_imtu, 'value' => $latest->status_imtu];
+                    }
+                    if ($latest->status_bmi) {
+                        $statusItems[] = ['label' => 'Kategori IMT', 'z' => null, 'value' => $latest->status_bmi];
+                    }
+                    if ($latest->status_kek ?? $latest->status_lila) {
+                        $statusItems[] = ['label' => 'Status LILA / KEK', 'z' => null, 'value' => $latest->status_kek ?? $latest->status_lila];
+                    }
+                    if ($latest->has_central_obesity) {
+                        $statusItems[] = ['label' => 'Obesitas Sentral', 'z' => null, 'value' => 'Terindikasi Obesitas Sentral'];
+                    }
+                @endphp
 
-            <div class="metrics-grid">
-                <div class="metric-box">
-                    <div class="metric-val">{{ $latest->weight ? number_format((float)$latest->weight, 1) : '-' }}</div>
-                    <div class="metric-unit">kg</div>
-                    <div class="metric-lbl">Berat Badan</div>
-                </div>
-                <div class="metric-box">
-                    <div class="metric-val">{{ $latest->height ? number_format((float)$latest->height, 1) : '-' }}</div>
-                    <div class="metric-unit">cm</div>
-                    <div class="metric-lbl">Tinggi / Panjang</div>
-                </div>
-                @if($latest->arm_circumference)
-                <div class="metric-box">
-                    <div class="metric-val">{{ number_format((float)$latest->arm_circumference, 1) }}</div>
-                    <div class="metric-unit">cm</div>
-                    <div class="metric-lbl">Li. Lengan (LILA)</div>
-                </div>
-                @endif
-                @if($latest->head_circumference)
-                <div class="metric-box">
-                    <div class="metric-val">{{ number_format((float)$latest->head_circumference, 1) }}</div>
-                    <div class="metric-unit">cm</div>
-                    <div class="metric-lbl">Li. Kepala</div>
-                </div>
-                @endif
-                @if($latest->bmi)
-                <div class="metric-box">
-                    <div class="metric-val">{{ number_format((float)$latest->bmi, 1) }}</div>
-                    <div class="metric-unit">kg/m²</div>
-                    <div class="metric-lbl">IMT</div>
-                </div>
-                @endif
-            </div>
-
-            <!-- Status Badges -->
-            <div class="status-pills-grid">
-                @if($latest->status_bbu)
-                    <div class="status-card {{ str_contains(strtolower($latest->status_bbu), 'normal') || str_contains(strtolower($latest->status_bbu), 'baik') ? 'status-normal' : 'status-warning' }}">
-                        <div class="status-card-header">
-                            <span>Berat / Umur (BB/U)</span>
-                            <span>{{ $latest->zscore_bbu ? number_format((float)$latest->zscore_bbu, 2) . ' SD' : '' }}</span>
+                @if(!empty($statusItems))
+                <div class="status-grid">
+                    @foreach($statusItems as $st)
+                    <div class="status-tile" data-tone="{{ $classifyTone($st['value']) }}">
+                        <div class="status-top">
+                            <span>{{ $st['label'] }}</span>
+                            @if($st['z'] !== null)
+                                <span class="tabular">{{ number_format((float) $st['z'], 2) }} SD</span>
+                            @endif
                         </div>
-                        <div class="status-card-val">{{ $latest->status_bbu }}</div>
+                        <div class="status-value">{{ $st['value'] }}</div>
                     </div>
+                    @endforeach
+                </div>
                 @endif
 
-                @if($latest->status_tbu)
-                    <div class="status-card {{ str_contains(strtolower($latest->status_tbu), 'normal') ? 'status-normal' : 'status-danger' }}">
-                        <div class="status-card-header">
-                            <span>Tinggi / Umur (TB/U)</span>
-                            <span>{{ $latest->zscore_tbu ? number_format((float)$latest->zscore_tbu, 2) . ' SD' : '' }}</span>
-                        </div>
-                        <div class="status-card-val">{{ $latest->status_tbu }}</div>
-                    </div>
+                @if($latest->recommendation || $latest->notes)
+                <div class="clinical-note">
+                    <strong>Catatan &amp; Rekomendasi Petugas</strong>
+                    {{ $latest->recommendation ?: $latest->notes }}
+                </div>
                 @endif
-
-                @if($latest->status_bbtb)
-                    <div class="status-card {{ str_contains(strtolower($latest->status_bbtb), 'normal') || str_contains(strtolower($latest->status_bbtb), 'baik') ? 'status-normal' : 'status-warning' }}">
-                        <div class="status-card-header">
-                            <span>BB / TB (Wasting)</span>
-                            <span>{{ $latest->zscore_bbtb ? number_format((float)$latest->zscore_bbtb, 2) . ' SD' : '' }}</span>
-                        </div>
-                        <div class="status-card-val">{{ $latest->status_bbtb }}</div>
-                    </div>
-                @endif
-
-                @if($latest->status_imtu)
-                    <div class="status-card {{ str_contains(strtolower($latest->status_imtu), 'normal') || str_contains(strtolower($latest->status_imtu), 'baik') ? 'status-normal' : 'status-warning' }}">
-                        <div class="status-card-header">
-                            <span>IMT / Umur</span>
-                            <span>{{ $latest->zscore_imtu ? number_format((float)$latest->zscore_imtu, 2) . ' SD' : '' }}</span>
-                        </div>
-                        <div class="status-card-val">{{ $latest->status_imtu }}</div>
-                    </div>
-                @endif
-
-                @if($latest->status_bmi)
-                    <div class="status-card {{ str_contains(strtolower($latest->status_bmi), 'normal') ? 'status-normal' : 'status-warning' }}">
-                        <div class="status-card-header"><span>Kategori IMT</span></div>
-                        <div class="status-card-val">{{ $latest->status_bmi }}</div>
-                    </div>
-                @endif
-
-                @if($latest->status_lila)
-                    <div class="status-card {{ str_contains(strtolower($latest->status_lila), 'normal') ? 'status-normal' : 'status-danger' }}">
-                        <div class="status-card-header"><span>Status LILA / KEK</span></div>
-                        <div class="status-card-val">{{ $latest->status_lila }}</div>
-                    </div>
-                @endif
-            </div>
-
-            @if($latest->recommendation || $latest->notes)
-            <div class="recommendation-box">
-                <strong>Catatan / Saran Petugas:</strong>
-                {{ $latest->recommendation ?: $latest->notes }}
-            </div>
+            </section>
             @endif
-        </div>
-        @endif
 
-        <!-- History Table Section -->
-        <div class="history-section">
-            <div class="section-headline">
-                <div class="headline-title">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <polyline points="12 6 12 12 16 14"></polyline>
-                    </svg>
-                    Riwayat Pemeriksaan Pasien ({{ $measurements->count() }} Data)
-                </div>
-            </div>
-
-            @if($measurements->isEmpty())
-                <p style="color: var(--text-muted); font-size: 13px; padding: 12px 0;">Belum ada catatan riwayat pemeriksaan untuk pasien ini.</p>
-            @else
-                <div class="table-responsive">
-                    <table class="history-table">
-                        <thead>
-                            <tr>
-                                <th>Tanggal</th>
-                                <th>Usia</th>
-                                <th>BB (kg)</th>
-                                <th>TB (cm)</th>
-                                <th>LILA (cm)</th>
-                                <th>Status Utama</th>
-                                <th>Tindak Lanjut / Catatan</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($measurements as $item)
-                            <tr>
-                                <td>{{ $item->measurement_date ? $item->measurement_date->format('d/m/Y') : '-' }}</td>
-                                <td>{{ $item->age_in_months ? $item->age_in_months . ' bln' : '-' }}</td>
-                                <td>{{ $item->weight ? number_format((float)$item->weight, 1) : '-' }}</td>
-                                <td>{{ $item->height ? number_format((float)$item->height, 1) : '-' }}</td>
-                                <td>{{ $item->arm_circumference ? number_format((float)$item->arm_circumference, 1) : '-' }}</td>
-                                <td>
-                                    @php
-                                        $mainStatus = $item->status_bbtb ?: ($item->status_imtu ?: ($item->status_bmi ?: ($item->status_bbu ?: ($item->status_tbu ?: '-'))));
-                                        $isNormal = str_contains(strtolower($mainStatus), 'normal') || str_contains(strtolower($mainStatus), 'baik');
-                                    @endphp
-                                    <span class="badge {{ $isNormal ? 'status-normal' : 'status-warning' }}">
-                                        {{ $mainStatus }}
-                                    </span>
-                                </td>
-                                <td style="max-width: 220px; overflow: hidden; text-overflow: ellipsis;">
-                                    {{ $item->recommendation ?: ($item->notes ?: '-') }}
-                                </td>
-                            </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @endif
-        </div>
-
-        <!-- Official Endorsement & Bottom Right QR Section -->
-        <div class="verification-footer-section">
-            <div class="endorsement-left">
-                <div class="endorsement-title">PENGESAHAN REKAM MEDIS & VERIFIKASI RESMI</div>
-                <div class="endorsement-desc">
-                    Kartu ini memuat riwayat tumbuh kembang dan rekam gizi standar Kemenkes RI. Pindai kode QR di samping untuk memverifikasi keaslian dokumen secara online atau mengunduh arsip rekam medis digital.
-                </div>
-                <div class="endorsement-meta">
-                    <div>Waktu Verifikasi: <strong>{{ now()->translatedFormat('d F Y, H:i') }} WIB</strong></div>
-                    <div>Petugas Pemeriksa: <strong>{{ $latest->user->name ?? 'Tenaga Kesehatan Faskes' }}</strong></div>
-                    <div>Legalitas: <span class="badge status-normal">Dokumen Terdaftar Resmi</span></div>
-                </div>
-                <div class="endorsement-buttons">
-                    <button onclick="window.print()" class="btn btn-primary" style="padding: 8px 14px; font-size: 12px;">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="6 9 6 2 18 2 18 9"></polyline>
-                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-                            <rect x="6" y="14" width="12" height="8"></rect>
+            <!-- 3. History Table (Responsive Container Query) -->
+            <section class="sheet-section" aria-labelledby="history-heading">
+                <div class="section-head">
+                    <h2 id="history-heading" class="section-heading">
+                        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
                         </svg>
-                        Cetak Dokumen
-                    </button>
-                    <a href="{{ $cardUrl }}" target="_blank" class="btn btn-outline" style="padding: 8px 14px; font-size: 12px;">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-                        </svg>
-                        Tautan Kartu Online
-                    </a>
+                        Riwayat Pemeriksaan Pasien ({{ $measurements->count() }} Data)
+                    </h2>
+                    <span class="section-sub">Urutan terbaru ke terlama</span>
                 </div>
-            </div>
 
-            <!-- Bottom Right QR Code -->
-            <div class="endorsement-right">
-                <div class="qr-stamp-box">
-                    <div class="qr-placeholder" id="qrcode"></div>
-                    <div class="qr-stamp-label">Scan Hasil Online</div>
-                    <div class="qr-stamp-sub">Verifikasi & Unduh Data</div>
+                @if($measurements->isEmpty())
+                    <p style="margin: 0; color: var(--ink-500); font-size: 0.875rem;">
+                        Belum ada catatan riwayat pemeriksaan untuk pasien ini.
+                    </p>
+                @else
+                    <div tabindex="0" role="region" aria-labelledby="history-heading" class="table-wrapper">
+                        <table class="history-table">
+                            <caption class="visually-hidden">Daftar riwayat pengukuran antropometri untuk {{ $subject->name }}</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Tanggal</th>
+                                    <th scope="col">Usia</th>
+                                    <th scope="col">BB (kg)</th>
+                                    <th scope="col">TB (cm)</th>
+                                    <th scope="col">LILA (cm)</th>
+                                    <th scope="col">Status Gizi</th>
+                                    <th scope="col">Catatan / Rekomendasi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($measurements as $item)
+                                @php
+                                    $mainStatus = $item->status_bbtb
+                                        ?: ($item->status_imtu
+                                        ?: ($item->status_bmi
+                                        ?: ($item->status_bbu
+                                        ?: ($item->status_tbu
+                                        ?: ($item->status_kek ?: ($item->status_lila ?: '-'))))));
+                                @endphp
+                                <tr>
+                                    <th scope="row" class="tabular">
+                                        {{ $item->measurement_date ? $item->measurement_date->format('d/m/Y') : '-' }}
+                                    </th>
+                                    <td class="tabular">{{ $item->age_in_months !== null ? $item->age_in_months . ' bln' : '-' }}</td>
+                                    <td class="tabular">{{ $item->weight !== null ? number_format((float) $item->weight, 1) : '-' }}</td>
+                                    <td class="tabular">{{ $item->height !== null ? number_format((float) $item->height, 1) : '-' }}</td>
+                                    <td class="tabular">{{ $item->arm_circumference !== null ? number_format((float) $item->arm_circumference, 1) : '-' }}</td>
+                                    <td>
+                                        <span class="status-badge" data-tone="{{ $classifyTone($mainStatus) }}">
+                                            {{ $mainStatus }}
+                                        </span>
+                                    </td>
+                                    <td class="cell-note">
+                                        {{ $item->recommendation ?: ($item->notes ?: '-') }}
+                                    </td>
+                                </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </section>
+
+            <!-- 4. Digital Verification & QR Stamp -->
+            <section class="sheet-section verification-grid" aria-label="Verifikasi Kartu Digital">
+                <div class="verify-info">
+                    <div class="verify-eyebrow">Tautan Kartu Digital &amp; QR</div>
+                    <p class="verify-desc">
+                        Kartu ini menampilkan riwayat pengukuran antropometri yang tercatat di aplikasi Antropometri. Pindai kode QR di samping untuk membuka ulang tautan kartu ini pada perangkat lain atau simpan sebagai PDF.
+                    </p>
+                    <div class="verify-meta">
+                        <div>
+                            Diakses Pada
+                            <strong class="tabular">{{ now()->translatedFormat('d F Y, H:i') }} WIB</strong>
+                        </div>
+                        <div>
+                            Petugas Pemeriksa
+                            <strong>{{ $examinerName }}</strong>
+                        </div>
+                        <div>
+                            Nomor Referensi
+                            <strong class="tabular">DOC-{{ str_pad((string) $subject->id, 5, '0', STR_PAD_LEFT) }}-{{ now()->format('Ymd') }}</strong>
+                        </div>
+                    </div>
+                    <div class="verify-actions">
+                        <button type="button" class="btn btn-primary" onclick="window.print()">Cetak Dokumen</button>
+                        <button type="button" class="btn btn-secondary" id="copyLinkBtnFooter">Salin Tautan Kartu</button>
+                        <a href="{{ $playStoreUrl }}" target="_blank" rel="noopener" class="btn btn-ghost">Unduh Aplikasi</a>
+                    </div>
                 </div>
-            </div>
-        </div>
 
-        <!-- Card Footer -->
-        <div class="card-footer">
-            <div>Standar Antropometri Anak & Dewasa (Permenkes RI). Dokumen sah tanpa tanda tangan basah bila QR code terverifikasi.</div>
-            <div>ID Dokumen: #DOC-{{ str_pad($subject->id, 5, '0', STR_PAD_LEFT) }}-{{ now()->format('Ymd') }}</div>
-        </div>
-    </div>
-</div>
+                <div class="qr-frame">
+                    <div class="qr-canvas" id="qrcode" role="img" aria-label="Kode QR tautan kartu pasien {{ $subject->name }}"></div>
+                    <div class="qr-label">Pindai Kode QR</div>
+                    <div class="qr-sub">Buka Riwayat Online</div>
+                </div>
+            </section>
 
-<!-- Lightweight inline QR code renderer -->
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const qrContainer = document.getElementById('qrcode');
-        if (qrContainer && typeof QRCode !== 'undefined') {
-            new QRCode(qrContainer, {
-                text: "{{ $cardUrl }}",
-                width: 110,
-                height: 110,
-                colorDark : "#0F766E",
-                colorLight : "#FFFFFF",
-                correctLevel : QRCode.CorrectLevel.M
-            });
-        }
-    });
-</script>
+            <!-- 5. Transparent Non-Government Disclaimer Footer -->
+            <footer class="sheet-footer">
+                <div>
+                    <strong>Catatan &amp; Penyangkalan:</strong> Antropometri adalah aplikasi pencatatan independen (non-pemerintah) oleh SAMRIFA Studio Teknologi dan tidak berafiliasi dengan Kemenkes RI atau instansi pemerintah mana pun. Hasil kalkulasi berfungsi sebagai alat bantu skrining awal (bukan pengganti diagnosis medis) yang mengacu pada referensi publik
+                    <a href="https://peraturan.bpk.go.id/Details/152505/permenkes-no-2-tahun-2020" target="_blank" rel="noopener">Permenkes RI No. 2 Tahun 2020</a>
+                    dan
+                    <a href="https://www.who.int/tools/child-growth-standards" target="_blank" rel="noopener">WHO Child Growth Standards 2006</a>.
+                </div>
+                <div class="footer-bottom-row">
+                    <span>&copy; {{ date('Y') }} Antropometri &mdash; SAMRIFA Studio Teknologi</span>
+                    <span>
+                        <a href="/privacy-policy">Kebijakan Privasi</a> &bull;
+                        <a href="/terms">Syarat &amp; Ketentuan</a>
+                    </span>
+                </div>
+            </footer>
+        </article>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const cardUrl = @json($cardUrl);
+            const qrContainer = document.getElementById('qrcode');
+            if (qrContainer && typeof QRCode !== 'undefined') {
+                new QRCode(qrContainer, {
+                    text: cardUrl,
+                    width: 116,
+                    height: 116,
+                    colorDark: '#1B4332',
+                    colorLight: '#FFFFFF',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            }
+
+            const toast = document.getElementById('toast');
+            let toastTimer = null;
+
+            function showToast(message) {
+                if (!toast) return;
+                toast.textContent = message;
+                toast.classList.add('is-visible');
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(function () {
+                    toast.classList.remove('is-visible');
+                }, 2400);
+            }
+
+            function copyCardLink() {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(cardUrl).then(function () {
+                        showToast('Tautan kartu pasien berhasil disalin.');
+                    }).catch(function () {
+                        showToast('Salin tautan dari bilah alamat browser.');
+                    });
+                } else {
+                    const input = document.createElement('input');
+                    input.value = cardUrl;
+                    document.body.appendChild(input);
+                    input.select();
+                    try {
+                        document.execCommand('copy');
+                        showToast('Tautan kartu pasien berhasil disalin.');
+                    } catch (_) {
+                        showToast('Salin tautan dari bilah alamat browser.');
+                    }
+                    document.body.removeChild(input);
+                }
+            }
+
+            const copyBtnTop = document.getElementById('copyLinkBtn');
+            const copyBtnFooter = document.getElementById('copyLinkBtnFooter');
+            if (copyBtnTop) copyBtnTop.addEventListener('click', copyCardLink);
+            if (copyBtnFooter) copyBtnFooter.addEventListener('click', copyCardLink);
+        });
+    </script>
 </body>
 </html>

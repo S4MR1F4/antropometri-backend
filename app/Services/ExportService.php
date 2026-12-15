@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
-use App\Exports\MeasurementsExport;
+use App\Exports\DualSheetExport;
 use App\Models\ActivityLog;
+use App\Models\Measurement;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Carbon;
 use Maatwebsite\Excel\Facades\Excel;
 
 /**
@@ -19,19 +21,18 @@ class ExportService
     }
 
     /**
-     * Export examination data to Excel.
+     * Export examination data to Excel (Round-Trip 25-column raw sheet + Summary & Charts sheet).
      */
     public function exportToExcel(array $filters = [])
     {
         $filename = 'antropometri_export_' . now()->format('Ymd_His') . '.xlsx';
 
-        // Log the activity
         ActivityLog::log(
             action: 'export_excel',
             newValues: ['filters' => $filters, 'filename' => $filename]
         );
 
-        return Excel::download(new \App\Exports\DualSheetExport($filters), $filename);
+        return Excel::download(new DualSheetExport($filters), $filename);
     }
 
     /**
@@ -44,14 +45,15 @@ class ExportService
 
         $filename = 'antropometri_summary_' . now()->format('Ymd_His') . '.pdf';
 
-        // Log the activity
         ActivityLog::log(
             action: 'export_pdf',
             newValues: ['filters' => $filters, 'filename' => $filename]
         );
 
-        // Fetch measurements for the list (with user for inputter info)
-        $query = \App\Models\Measurement::query()->with(['subject', 'user']);
+        // Exclude measurements whose subject was soft-deleted to avoid null dereferences
+        $query = Measurement::query()
+            ->with(['subject', 'user'])
+            ->whereHas('subject');
 
         if (!empty($filters['from_date'])) {
             $query->where('measurement_date', '>=', $filters['from_date']);
@@ -62,70 +64,79 @@ class ExportService
         if (!empty($filters['category'])) {
             $query->where('category', $filters['category']);
         }
-
         if (!empty($filters['user_id'])) {
             $query->where('user_id', $filters['user_id']);
         }
 
-        // Clone query for aggregation to avoid limit/latest ordering issues if any
-        $aggQuery = clone $query;
-        $allMeasurements = $aggQuery->orderBy('measurement_date', 'desc')->get();
+        $allMeasurements = (clone $query)->orderBy('measurement_date', 'desc')->get();
 
         // 1. Gender Distribution
-        $byGender = $allMeasurements->groupBy(fn($m) => $m->subject->gender ?? 'Tidak Diketahui')->map->count();
+        $byGender = $allMeasurements
+            ->groupBy(fn($m) => $m->subject?->gender ?? 'Tidak Diketahui')
+            ->map->count();
 
-        // 2. Monthly Trend
-        $monthlyTrend = $allMeasurements->groupBy(fn($m) => $m->measurement_date->format('Y-m'))->map->count()->sortKeys();
+        // 2. Monthly Trend (null-safe)
+        $monthlyTrend = $allMeasurements
+            ->filter(fn($m) => !empty($m->measurement_date))
+            ->groupBy(fn($m) => Carbon::parse($m->measurement_date)->format('Y-m'))
+            ->map->count()
+            ->sortKeys();
 
-        // 3. Detailed Status Counts (Like Excel)
+        // 3. Detailed Status Counts (aligned with SummaryExport & reports/summary.blade.php)
         $statusCounts = [
-            'Gizi Buruk' => 0,
-            'Gizi Kurang' => 0,
-            'Gizi Baik' => 0,
-            'Gizi Lebih' => 0,
+            'Sangat Kurus / Gizi Buruk' => 0,
+            'Kurus / Gizi Kurang' => 0,
+            'Normal / Gizi Baik' => 0,
+            'Gemuk / Gizi Lebih' => 0,
             'Obesitas' => 0,
             'Sangat Pendek' => 0,
             'Pendek' => 0,
-            'Normal' => 0,
             'Tinggi' => 0,
+            'Risiko KEK (Bumil)' => 0,
         ];
 
         foreach ($allMeasurements as $m) {
-            $sList = [$m->status_bbu, $m->status_tbu, $m->status_bbtb, $m->status_imtu, $m->status_bmi];
+            $sList = [
+                $m->status_bbu,
+                $m->status_tbu,
+                $m->status_bbtb,
+                $m->status_imtu,
+                $m->status_bmi,
+                $m->status_kek ?? $m->status_lila,
+            ];
             foreach ($sList as $s) {
-                if (!$s)
+                if (!$s) {
                     continue;
-                if (stripos($s, 'buruk') !== false)
-                    $statusCounts['Gizi Buruk']++;
-                elseif (stripos($s, 'kurang') !== false)
-                    $statusCounts['Gizi Kurang']++;
-                elseif (stripos($s, 'baik') !== false)
-                    $statusCounts['Gizi Baik']++;
-                elseif (stripos($s, 'lebih') !== false)
-                    $statusCounts['Gizi Lebih']++;
-                elseif (stripos($s, 'obesitas') !== false)
+                }
+                $lowS = strtolower((string) $s);
+                if (str_contains($lowS, 'kek') && !str_contains($lowS, 'tidak') && !str_contains($lowS, 'normal')) {
+                    $statusCounts['Risiko KEK (Bumil)']++;
+                } elseif (str_contains($lowS, 'buruk') || str_contains($lowS, 'tingkat berat') || str_contains($lowS, 'sangat kurus')) {
+                    $statusCounts['Sangat Kurus / Gizi Buruk']++;
+                } elseif (str_contains($lowS, 'kurang') || str_contains($lowS, 'tingkat ringan') || (str_contains($lowS, 'kurus') && !str_contains($lowS, 'sangat'))) {
+                    $statusCounts['Kurus / Gizi Kurang']++;
+                } elseif (str_contains($lowS, 'baik') || str_contains($lowS, 'normal')) {
+                    $statusCounts['Normal / Gizi Baik']++;
+                } elseif (str_contains($lowS, 'lebih') || str_contains($lowS, 'gemuk')) {
+                    $statusCounts['Gemuk / Gizi Lebih']++;
+                } elseif (str_contains($lowS, 'obesitas')) {
                     $statusCounts['Obesitas']++;
-                elseif (stripos($s, 'sangat pendek') !== false)
+                } elseif (str_contains($lowS, 'sangat pendek')) {
                     $statusCounts['Sangat Pendek']++;
-                elseif (stripos($s, 'pendek') !== false)
+                } elseif (str_contains($lowS, 'pendek')) {
                     $statusCounts['Pendek']++;
-                elseif (stripos($s, 'normal') !== false)
-                    $statusCounts['Normal']++;
-                elseif (stripos($s, 'tinggi') !== false)
+                } elseif (str_contains($lowS, 'tinggi')) {
                     $statusCounts['Tinggi']++;
+                }
             }
         }
-
-        // The exported report must match the selected scope exactly.
-        $measurementsList = $allMeasurements;
 
         $pdf = Pdf::loadView('reports.summary', [
             'stats' => $stats,
             'period' => $period,
             'filters' => $filters,
             'date' => now()->format('d F Y'),
-            'measurements' => $measurementsList,
-            // New Data
+            'measurements' => $allMeasurements,
             'byGender' => $byGender,
             'monthlyTrend' => $monthlyTrend,
             'statusCounts' => $statusCounts,
@@ -144,6 +155,6 @@ class ExportService
             return "Hingga: {$filters['to_date']}";
         }
 
-        return "Semua Waktu";
+        return 'Semua Waktu';
     }
 }

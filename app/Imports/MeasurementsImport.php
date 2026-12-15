@@ -66,7 +66,7 @@ class MeasurementsImport implements ToCollection, WithHeadingRow, WithMultipleSh
                 $gender = ($genderStr === 'P' || str_starts_with($genderStr, 'P') || str_contains($genderStr, 'WANITA') || str_contains($genderStr, 'PEREMPUAN') || $genderStr === 'F') ? 'P' : 'L';
 
                 $pregnantRaw = $this->getValue($row, ['hamil_yt', 'hamil', 'is_pregnant', 'pregnant'], 'T');
-                $isPregnant = in_array(strtoupper(trim((string)$pregnantRaw)), ['Y', '1', 'TRUE', 'YA', 'IYAH', 'HAMIL']);
+                $isPregnant = in_array(strtoupper(trim((string)$pregnantRaw)), ['Y', '1', 'TRUE', 'YA', 'IYA', 'IYAH', 'HAMIL']);
 
                 $userId = auth()->id() ?? 1;
                 $normalizedName = Subject::normalizeName($name);
@@ -156,8 +156,23 @@ class MeasurementsImport implements ToCollection, WithHeadingRow, WithMultipleSh
             return Date::excelToDateTimeObject($value)->format('Y-m-d');
         }
 
+        $text = trim((string) $value);
+        if ($text === '' || $text === '-') {
+            return null;
+        }
+
+        // Support Indonesian dd/mm/yyyy and dd-mm-yyyy formats before generic Carbon::parse
+        if (preg_match('/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/', $text, $m)) {
+            $day = (int) $m[1];
+            $month = (int) $m[2];
+            $year = (int) $m[3];
+            if (checkdate($month, $day, $year)) {
+                return sprintf('%04d-%02d-%02d', $year, $month, $day);
+            }
+        }
+
         try {
-            return \Carbon\Carbon::parse($value)->format('Y-m-d');
+            return \Carbon\Carbon::parse($text)->format('Y-m-d');
         } catch (\Exception $e) {
             return null;
         }

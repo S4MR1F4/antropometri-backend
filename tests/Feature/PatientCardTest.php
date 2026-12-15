@@ -61,8 +61,31 @@ class PatientCardTest extends TestCase
         $response->assertSee('Bapak Pratama');
         $response->assertSee('11.2');
         $response->assertSee('82.0');
+        $response->assertSee('+1.7 kg');
+        $response->assertSee('+7.0 cm');
+        $response->assertSee('antropometri://app/card/patient/' . $subject->card_token);
+        $response->assertSee('peraturan.bpk.go.id');
         $response->assertSee('Pertahankan asupan gizi seimbang');
         $response->assertSee('Riwayat Pemeriksaan Pasien (2 Data)');
+    }
+
+    public function test_patient_card_renders_cleanly_with_zero_measurements(): void
+    {
+        $user = User::factory()->create(['role' => 'petugas']);
+
+        $subject = Subject::create([
+            'user_id' => $user->id,
+            'name' => 'Pasien Baru',
+            'normalized_name' => 'PASIEN BARU',
+            'date_of_birth' => '2024-03-01',
+            'gender' => 'P',
+        ]);
+
+        $response = $this->get('/card/patient/' . $subject->card_token);
+
+        $response->assertStatus(200);
+        $response->assertSee('Pasien Baru');
+        $response->assertSee('Riwayat Pemeriksaan Pasien (0 Data)');
     }
 
     public function test_guest_cannot_bruteforce_patient_card_via_numeric_id(): void

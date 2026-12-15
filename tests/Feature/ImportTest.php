@@ -155,4 +155,36 @@ class ImportTest extends TestCase
         $this->assertEquals(12, $measurement->age_in_months);
         $this->assertNotNull($measurement->status_bbu);
     }
+
+    public function test_measurements_import_parses_indonesian_ddmmyyyy_dates_and_pregnant_flag()
+    {
+        $user = User::factory()->create(['role' => 'petugas']);
+        $this->actingAs($user);
+
+        $import = new \App\Imports\MeasurementsImport();
+        $rows = collect([
+            [
+                'nama_pasien' => 'Ibu Kartini',
+                'tanggal_lahir' => '21/04/1995',
+                'tanggal_periksa' => '25/12/2025',
+                'jenis_kelamin_lp' => 'P',
+                'hamil_yt' => 'Iya',
+                'berat_badan_kg' => 60.5,
+                'tinggi_badan_cm' => 158.0,
+                'lila_cm' => 24.5,
+            ],
+        ]);
+
+        $import->collection($rows);
+
+        $this->assertEquals(1, $import->importedCount);
+        $subject = Subject::where('name', 'Ibu Kartini')->first();
+        $this->assertNotNull($subject);
+        $this->assertEquals('1995-04-21', $subject->date_of_birth->format('Y-m-d'));
+
+        $measurement = Measurement::where('subject_id', $subject->id)->first();
+        $this->assertNotNull($measurement);
+        $this->assertTrue((bool) $measurement->is_pregnant);
+        $this->assertEquals('bumil', $measurement->category);
+    }
 }
