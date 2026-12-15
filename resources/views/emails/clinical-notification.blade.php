@@ -36,6 +36,6 @@ Yth. **{{ $recipientName }}**,
 </x-mail::button>
 
 <x-slot:subcopy>
-Waktu pengiriman: {{ $sentAt }} WIB. Pemberitahuan resmi ini dikirim melalui Sistem Informasi Antropometri &amp; Status Gizi Nasional sesuai standar WHO 2006 dan Permenkes RI No. 2 Tahun 2020.
+Waktu pengiriman: {{ $sentAt }} WIB. Pemberitahuan otomatis dari platform independen Antropometri (SAMRIFA Studio Teknologi), mengacu pada referensi publik WHO 2006 dan Permenkes RI No. 2 Tahun 2020. Aplikasi ini tidak berafiliasi dengan instansi pemerintah.
 </x-slot:subcopy>
 </x-mail::message>

@@ -2,6 +2,13 @@
 
 Semua perubahan penting pada platform **Antropometri Backend (Laravel 12)** didokumentasikan pada berkas ini.
 
+## [v2.2.3] - 2026-12-15
+
+### Kepatuhan Kebijakan Klaim Menyesatkan Google Play (Status Independen & Sumber Referensi)
+- Menambahkan bagian **Penyangkalan Status Independen (Non-Pemerintah)** dan tautan langsung sumber referensi publik (`peraturan.bpk.go.id`, `kemkes.go.id`, `ayosehat.kemkes.go.id`, `who.int`) pada halaman publik `/privacy-policy`, `/terms`, dan landing page `/`.
+- Memperbarui catatan footer pada email notifikasi klinis (`emails/clinical-notification.blade.php`) agar jelas menyatakan status platform independen non-pemerintah.
+- Memperbarui versi default terbaru pada `config/app.php` ke `2.2.3`.
+
 ## [v2.2.2] - 2026-12-14
 
 ### Pembaruan Menyeluruh Sistem Email & Notifikasi (Admin & Petugas)

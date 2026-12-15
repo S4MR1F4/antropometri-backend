@@ -2165,7 +2165,8 @@
                         Peraturan Menteri Kesehatan No. 2 Tahun 2020 menetapkan acuan baku pengukuran pertumbuhan balita usia 0–60 bulan di seluruh fasilitas kesehatan dan posyandu Indonesia menggunakan standar deviasi (Z-Score) pada 4 indeks utama: BB/U, TB/U, BB/TB, dan IMT/U.
                     </p>
                     <div style="font-size: 11.5px; color: var(--slate-600); background: var(--slate-50); padding: 8px 12px; border-radius: var(--radius-xs); border: 1px solid var(--slate-200);">
-                        <strong>Indeks Stunting:</strong> TB/U &lt; -2 SD (Pendek) dan &lt; -3 SD (Sangat Pendek / Severely Stunted).
+                        <strong>Indeks Stunting:</strong> TB/U &lt; -2 SD (Pendek) dan &lt; -3 SD (Sangat Pendek / Severely Stunted).<br>
+                        <strong>Sumber Publik:</strong> <a href="https://peraturan.bpk.go.id/Details/152505/permenkes-no-2-tahun-2020" target="_blank" rel="noopener" style="color: var(--emerald-700); text-decoration: underline;">peraturan.bpk.go.id/Details/152505/permenkes-no-2-tahun-2020</a>
                     </div>
                 </div>
 
@@ -2422,7 +2423,7 @@
 
     </main>
 
-    <!-- Footer Publik Resmi -->
+    <!-- Footer Publik -->
     <footer class="footer">
         <div class="container">
             <div class="footer-grid">
@@ -2431,7 +2432,7 @@
                         <img src="/landing-assets/images/icon.png" alt="Logo Antropometri" style="width: 34px; height: 34px; border-radius: var(--radius-xs); object-fit: cover;">
                         <h4 style="margin: 0; font-size: 17px;">Antropometri Indonesia</h4>
                     </div>
-                    <p>Platform standar nasional pengukuran antropometri dan penilaian status gizi terintegrasi untuk posyandu, puskesmas, dan tenaga medis Indonesia. Menjamin kepatuhan standar baku WHO 2006 dan Permenkes No. 2 Tahun 2020.</p>
+                    <p>Platform independen (non-pemerintah) pengukuran antropometri dan penilaian status gizi yang dikembangkan oleh SAMRIFA Studio Teknologi. Aplikasi ini <strong>tidak berafiliasi dengan dan tidak mewakili</strong> Kemenkes RI atau instansi pemerintah mana pun. Sumber referensi publik: <a href="https://peraturan.bpk.go.id/Details/152505/permenkes-no-2-tahun-2020" target="_blank" rel="noopener" style="color: #6ee7b7; text-decoration: underline;">Permenkes No. 2/2020 (JDIH BPK RI)</a>, <a href="https://kemkes.go.id" target="_blank" rel="noopener" style="color: #6ee7b7; text-decoration: underline;">kemkes.go.id</a>, dan <a href="https://www.who.int/tools/child-growth-standards" target="_blank" rel="noopener" style="color: #6ee7b7; text-decoration: underline;">WHO 2006</a>.</p>
                 </div>
                 <div class="footer-col">
                     <h5>Navigasi Layanan</h5>
@@ -2448,16 +2449,16 @@
                     <h5>Unduhan &amp; Legal</h5>
                     <ul>
                         <li><a href="/downloads/playstore" target="_blank" rel="noopener">Google Play Store</a></li>
-                        <li><a href="/downloads/antropometri-latest.apk" download>Unduh APK (v2.2.2)</a></li>
+                        <li><a href="/downloads/antropometri-latest.apk" download>Unduh APK (v2.2.3)</a></li>
                         <li><a href="/downloads/Template_Perhitungan_Antropometri.xlsx" download>Template Excel (.xlsx)</a></li>
-                        <li><a href="/privacy-policy">Kebijakan Privasi Resmi</a></li>
+                        <li><a href="/privacy-policy">Kebijakan Privasi</a></li>
                         <li><a href="/terms">Syarat &amp; Ketentuan Layanan</a></li>
                     </ul>
                 </div>
             </div>
             <div class="footer-bottom">
                 <span>&copy; 2026 Samrifa Studio Teknologi. Hak Cipta Dilindungi Undang-Undang.</span>
-                <span>Standar Rilis Produksi &bull; Zero-Error Standard &bull; Android 15 Ready</span>
+                <span>Platform Independen &bull; Zero-Error Standard &bull; Android 16 (API 36) Ready</span>
             </div>
         </div>
     </footer>

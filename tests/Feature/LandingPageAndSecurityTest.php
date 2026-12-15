@@ -110,6 +110,8 @@ class LandingPageAndSecurityTest extends TestCase
         $resTerms->assertSee('Syarat dan Ketentuan Penggunaan');
         $resTerms->assertSee('UU No. 27 Tahun 2022');
         $resTerms->assertSee('WHO Child Growth Standards 2006');
+        $resTerms->assertSee('Penyangkalan Status Independen (Non-Pemerintah)');
+        $resTerms->assertSee('peraturan.bpk.go.id');
 
         $resAlias = $this->get('/terms-of-service');
         $resAlias->assertRedirect('/terms');
@@ -117,6 +119,9 @@ class LandingPageAndSecurityTest extends TestCase
         $resPrivacy = $this->get('/privacy-policy');
         $resPrivacy->assertOk();
         $resPrivacy->assertSee('Kebijakan Privasi');
+        $resPrivacy->assertSee('Penyangkalan Status Independen (Non-Pemerintah)');
+        $resPrivacy->assertSee('peraturan.bpk.go.id');
+        $resPrivacy->assertSee('kemkes.go.id');
     }
 
     public function test_security_hardening_blocks_php2shell_and_cve_2024_4577_attacks(): void

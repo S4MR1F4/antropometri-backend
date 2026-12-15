@@ -207,8 +207,20 @@
             <div class="eyebrow">Kebijakan Privasi</div>
             <h1>Data kesehatan harus jelas cara pakainya.</h1>
             <p>Dokumen ini menjelaskan data yang dikumpulkan, alasan penggunaan, cara penyimpanan, dan pilihan pengguna pada aplikasi {{ $appName }}.</p>
-            <span class="updated">Terakhir diperbarui: 15 Mei 2026</span>
+            <span class="updated">Terakhir diperbarui: 15 Desember 2026</span>
         </div>
+
+        <section style="background: #fffbeb; border-color: #fcd34d;">
+            <h2 style="color: #92400e;">Penyangkalan Status Independen (Non-Pemerintah) &amp; Sumber Referensi</h2>
+            <p style="color: #78350f;"><strong>{{ $appName }}</strong> dikembangkan secara independen oleh <strong>SAMRIFA Studio Teknologi</strong>. Aplikasi ini <strong>BUKAN</strong> aplikasi resmi pemerintah serta <strong>TIDAK berafiliasi dengan, TIDAK disponsori oleh, dan TIDAK mewakili</strong> Kementerian Kesehatan Republik Indonesia (Kemenkes RI), Pemerintah Republik Indonesia, atau instansi pemerintah mana pun.</p>
+            <p style="color: #78350f;">Seluruh tabel ambang batas dan referensi perhitungan antropometri bersumber dari dokumen publik resmi berikut:</p>
+            <ul style="color: #78350f;">
+                <li><a href="https://peraturan.bpk.go.id/Details/152505/permenkes-no-2-tahun-2020" target="_blank" rel="noopener">Permenkes RI No. 2 Tahun 2020 tentang Standar Antropometri Anak (JDIH BPK RI)</a></li>
+                <li><a href="https://kemkes.go.id" target="_blank" rel="noopener">Kementerian Kesehatan Republik Indonesia (kemkes.go.id)</a></li>
+                <li><a href="https://ayosehat.kemkes.go.id" target="_blank" rel="noopener">Portal Edukasi Gizi Ayo Sehat Kemenkes RI (ayosehat.kemkes.go.id)</a></li>
+                <li><a href="https://www.who.int/tools/child-growth-standards" target="_blank" rel="noopener">WHO Child Growth Standards 2006 (who.int)</a></li>
+            </ul>
+        </section>
 
         <section>
             <h2>1. Data yang Dikumpulkan</h2>
@@ -250,7 +262,7 @@
 
         <section>
             <h2>7. Hak Pengguna</h2>
-            <p>Pengguna dapat meminta akses, koreksi, salinan, atau penghapusan data melalui administrator instansi atau melalui email resmi aplikasi setelah identitas diverifikasi.</p>
+            <p>Pengguna dapat meminta akses, koreksi, salinan, atau penghapusan data melalui administrator fasilitas atau melalui email kontak pengembang setelah identitas diverifikasi.</p>
         </section>
 
         <section>

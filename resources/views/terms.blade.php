@@ -9,7 +9,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Syarat dan Ketentuan Layanan | {{ $appName }}</title>
-    <meta name="description" content="Syarat dan ketentuan resmi penggunaan aplikasi dan platform Antropometri Indonesia untuk Posyandu, Puskesmas, dan Tenaga Kesehatan.">
+    <meta name="description" content="Syarat dan ketentuan penggunaan aplikasi dan platform independen Antropometri Indonesia untuk pemantauan status gizi.">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="{{ $canonicalUrl }}">
     <link rel="icon" href="{{ asset('landing-assets/images/icon.png') }}">
@@ -242,8 +242,13 @@
             <div class="eyebrow">KETENTUAN LAYANAN &amp; INTEGRITAS KLINIS</div>
             <h1>Syarat dan Ketentuan Penggunaan</h1>
             <p>Ketentuan operasional, standar baku pengukuran antropometri, batasan tanggung jawab medis, dan tata kelola perlindungan data pada ekosistem aplikasi Antropometri Indonesia.</p>
-            <div class="updated">Terakhir diperbarui: 25 Oktober 2026</div>
+            <div class="updated">Terakhir diperbarui: 15 Desember 2026</div>
         </div>
+
+        <section style="background: #fffbeb; border-color: #fcd34d;">
+            <h2 style="color: #92400e;">Penyangkalan Status Independen (Non-Pemerintah)</h2>
+            <p style="color: #78350f;"><strong>{{ $appName }}</strong> dikembangkan dan dioperasikan secara independen oleh <strong>SAMRIFA Studio Teknologi</strong>. Platform ini <strong>BUKAN</strong> aplikasi resmi pemerintah serta <strong>TIDAK berafiliasi dengan, TIDAK disponsori oleh, dan TIDAK mewakili</strong> Kementerian Kesehatan Republik Indonesia (Kemenkes RI), Pemerintah Republik Indonesia, atau instansi pemerintah mana pun.</p>
+        </section>
 
         <section>
             <h2>1. Ketentuan Umum &amp; Definisi</h2>
@@ -257,12 +262,12 @@
         </section>
 
         <section>
-            <h2>2. Standar Baku Klinis &amp; Validitas Perhitungan</h2>
-            <p>Aplikasi ini mengimplementasikan algoritma perhitungan dan kurva baku pertumbuhan berdasarkan rujukan resmi:</p>
+            <h2>2. Referensi Standar Klinis &amp; Sumber Informasi Publik</h2>
+            <p>Aplikasi ini mengimplementasikan algoritma perhitungan dan kurva pertumbuhan berdasarkan sumber referensi publik yang dapat diakses langsung oleh masyarakat:</p>
             <ul>
-                <li><strong>Kategori Balita (0–60 Bulan):</strong> Berdasarkan <em>WHO Child Growth Standards 2006</em> dan <em>Permenkes RI No. 2 Tahun 2020</em> tentang Standar Antropometri Anak, mencakup 4 indeks: BB/U, TB/U, BB/TB, dan IMT/U dengan penyesuaian koreksi posisi ukur terlentang/berdiri.</li>
-                <li><strong>Kategori Anak &amp; Remaja (5–18 Tahun):</strong> Berdasarkan kurva baku <em>WHO Reference 2007</em> untuk indeks IMT/U.</li>
-                <li><strong>Kategori Dewasa (&gt;18 Tahun):</strong> Klasifikasi Indeks Massa Tubuh (IMT) standar WHO Asia-Pasifik dan Kementerian Kesehatan RI, disertai indikator risiko obesitas sentral via lingkar perut.</li>
+                <li><strong>Kategori Balita (0–60 Bulan):</strong> Mengacu pada <em>WHO Child Growth Standards 2006</em> (<a href="https://www.who.int/tools/child-growth-standards" target="_blank" rel="noopener">who.int/tools/child-growth-standards</a>) dan <em>Permenkes RI No. 2 Tahun 2020</em> tentang Standar Antropometri Anak (<a href="https://peraturan.bpk.go.id/Details/152505/permenkes-no-2-tahun-2020" target="_blank" rel="noopener">peraturan.bpk.go.id</a>), mencakup 4 indeks: BB/U, TB/U, BB/TB, dan IMT/U dengan penyesuaian koreksi posisi ukur terlentang/berdiri.</li>
+                <li><strong>Kategori Anak &amp; Remaja (5–18 Tahun):</strong> Mengacu pada kurva baku <em>WHO Reference 2007</em> (<a href="https://www.who.int/tools/child-growth-standards" target="_blank" rel="noopener">who.int</a>) untuk indeks IMT/U.</li>
+                <li><strong>Kategori Dewasa (&gt;18 Tahun):</strong> Klasifikasi Indeks Massa Tubuh (IMT) berdasarkan referensi publik Kementerian Kesehatan RI (<a href="https://kemkes.go.id" target="_blank" rel="noopener">kemkes.go.id</a> &amp; <a href="https://ayosehat.kemkes.go.id" target="_blank" rel="noopener">ayosehat.kemkes.go.id</a>), disertai indikator risiko obesitas sentral via lingkar perut.</li>
                 <li><strong>Kategori Ibu Hamil:</strong> Pemantauan penambahan berat badan gestasional dan skrining risiko Kurang Energi Kronis (KEK) berbasis ambang batas Lingkar Lengan Atas (LiLA &lt; 23.5 cm).</li>
             </ul>
         </section>
@@ -299,25 +304,25 @@
 
         <section>
             <h2>6. Integritas Standar Ekspor &amp; Impor Excel (Round-Trip)</h2>
-            <p>Format spreadsheet Excel (.xlsx) yang diunduh dari aplikasi atau web resmi merupakan format template baku round-trip dua arah. Pengguna dilarang mengubah penamaan kolom sistem, struktur metadata tersembunyi, atau formula validasi agar proses re-impor data ke basis data offline-online tetap berjalan dengan integritas 100%.</p>
+            <p>Format spreadsheet Excel (.xlsx) yang diunduh dari aplikasi atau situs web pengembang merupakan format template baku round-trip dua arah. Pengguna dilarang mengubah penamaan kolom sistem, struktur metadata tersembunyi, atau formula validasi agar proses re-impor data ke basis data offline-online tetap berjalan dengan integritas 100%.</p>
         </section>
 
         <section>
             <h2>7. Hak Kekayaan Intelektual</h2>
-            <p>Seluruh arsitektur perangkat lunak, algoritma z-score, desain antarmuka, tata letak kartu pasien digital, logo, dan dokumentasi sistem merupakan hak kekayaan intelektual resmi Samrifa Studio Teknologi. Pengguna dilarang merekayasa balik (*reverse engineer*), mendekompilasi kode sumber, atau mendistribusikan ulang aplikasi di luar saluran distribusi resmi.</p>
+            <p>Seluruh arsitektur perangkat lunak, algoritma z-score, desain antarmuka, tata letak kartu pasien digital, logo, dan dokumentasi sistem merupakan hak kekayaan intelektual SAMRIFA Studio Teknologi. Pengguna dilarang merekayasa balik (*reverse engineer*), mendekompilasi kode sumber, atau mendistribusikan ulang aplikasi tanpa izin pengembang.</p>
         </section>
 
         <section>
             <h2>8. Pembaruan Ketentuan</h2>
-            <p>Kami berhak memperbarui dokumen Syarat dan Ketentuan ini sewaktu-waktu guna menyesuaikan dengan perkembangan regulasi Kementerian Kesehatan RI, pembaruan standar WHO, atau peningkatan fitur keamanan. Tanggal pembaruan terakhir akan selalu dicantumkan pada bagian atas dokumen ini.</p>
+            <p>Kami berhak memperbarui dokumen Syarat dan Ketentuan ini sewaktu-waktu guna menyesuaikan dengan perkembangan referensi kesehatan, pembaruan standar WHO, atau peningkatan fitur keamanan. Tanggal pembaruan terakhir akan selalu dicantumkan pada bagian atas dokumen ini.</p>
         </section>
 
         <section>
             <h2>9. Kontak &amp; Dukungan Pengguna</h2>
-            <p>Apabila Anda memiliki pertanyaan, kendala teknis operasional, atau saran pengembangan terkait syarat dan ketentuan ini, silakan hubungi tim kami melalui:</p>
+            <p>Apabila Anda memiliki pertanyaan, kendala teknis operasional, atau saran pengembangan terkait syarat dan ketentuan ini, silakan hubungi tim pengembang melalui:</p>
             <ul>
-                <li>Email Resmi: <a href="mailto:antropometri@samrifa.com">antropometri@samrifa.com</a></li>
-                <li>Portal Dukungan: <a href="https://samrifa.com" target="_blank" rel="noopener">samrifa.com</a></li>
+                <li>Email Dukungan: <a href="mailto:antropometri@samrifa.com">antropometri@samrifa.com</a></li>
+                <li>Portal Pengembang: <a href="https://samrifa.com" target="_blank" rel="noopener">samrifa.com</a></li>
             </ul>
         </section>
     </main>
