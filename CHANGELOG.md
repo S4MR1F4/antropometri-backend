@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada platform **Antropometri Backend (Laravel 12)** didokumentasikan pada berkas ini.
 
+## [v2.2.4] - 2026-12-15
+
+### Penyeragaman Nama Aplikasi & Sinkronisasi Versi v2.2.4
+- Menyeragamkan seluruh penamaan aplikasi pada halaman publik (`/`, `/privacy-policy`, `/terms`, kartu pasien web), template email, notifikasi, dan konfigurasi (`config/app.php`, `config/mail.php`) menjadi `Antropometri`.
+- Memperbarui versi default terbaru pada `config/app.php` dan tautan unduhan landing page ke `v2.2.4`.
+
 ## [v2.2.3] - 2026-12-15
 
 ### Kepatuhan Kebijakan Klaim Menyesatkan Google Play (Status Independen & Sumber Referensi)

@@ -2449,7 +2449,7 @@
                     <h5>Unduhan &amp; Legal</h5>
                     <ul>
                         <li><a href="/downloads/playstore" target="_blank" rel="noopener">Google Play Store</a></li>
-                        <li><a href="/downloads/antropometri-latest.apk" download>Unduh APK (v2.2.3)</a></li>
+                        <li><a href="/downloads/antropometri-latest.apk" download>Unduh APK (v2.2.4)</a></li>
                         <li><a href="/downloads/Template_Perhitungan_Antropometri.xlsx" download>Template Excel (.xlsx)</a></li>
                         <li><a href="/privacy-policy">Kebijakan Privasi</a></li>
                         <li><a href="/terms">Syarat &amp; Ketentuan Layanan</a></li>
