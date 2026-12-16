@@ -34,7 +34,7 @@ class AccountCreatedNotification extends Notification
                 'userRole' => $notifiable->role ?? 'petugas',
                 'adminName' => $adminLabel,
                 'initialPassword' => $this->initialPassword,
-                'createdAt' => now()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i'),
+                'createdAt' => \App\Support\AppTimezone::format(now(), 'd M Y, H:i'),
                 'loginUrl' => MobileLink::url('/login'),
             ]);
     }

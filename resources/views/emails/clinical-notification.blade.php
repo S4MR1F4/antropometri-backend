@@ -36,6 +36,6 @@ Yth. **{{ $recipientName }}**,
 </x-mail::button>
 
 <x-slot:subcopy>
-Waktu pengiriman: {{ $sentAt }} WIB. Pemberitahuan otomatis dari platform independen Antropometri (SAMRIFA Studio Teknologi), mengacu pada referensi publik WHO 2006 dan Permenkes RI No. 2 Tahun 2020. Aplikasi ini tidak berafiliasi dengan instansi pemerintah.
+Waktu pengiriman: {{ $sentAt }}. Pemberitahuan otomatis dari platform independen Antropometri (SAMRIFA Studio Teknologi), mengacu pada referensi publik WHO 2006 dan Permenkes RI No. 2 Tahun 2020. Aplikasi ini tidak berafiliasi dengan instansi pemerintah.
 </x-slot:subcopy>
 </x-mail::message>

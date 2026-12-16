@@ -3,7 +3,7 @@
 
 Halo, **{{ $userName }}**,
 
-Administrator sistem (**{{ $adminName }}**) telah mengatur ulang kata sandi akun Antropometri Anda pada **{{ $resetAt }} WIB**.
+Administrator sistem (**{{ $adminName }}**) telah mengatur ulang kata sandi akun Antropometri Anda pada **{{ $resetAt }}**.
 
 Gunakan kata sandi sementara di bawah ini untuk masuk ke aplikasi:
 
@@ -18,7 +18,7 @@ Gunakan kata sandi sementara di bawah ini untuk masuk ke aplikasi:
 | :--- | :--- |
 | **Email Akun** | {{ $userEmail }} |
 | **Diatur Ulang Oleh** | {{ $adminName }} |
-| **Waktu Reset** | {{ $resetAt }} WIB |
+| **Waktu Reset** | {{ $resetAt }} |
 </x-mail::table>
 
 > **Demi Keamanan Akun:** Segera ubah kata sandi sementara ini melalui menu **Profil &rarr; Ubah Kata Sandi** setelah Anda berhasil masuk.

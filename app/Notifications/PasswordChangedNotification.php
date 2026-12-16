@@ -36,7 +36,7 @@ class PasswordChangedNotification extends Notification
                 'userEmail' => $notifiable->email ?? '-',
                 'methodLabel' => $this->methodLabel,
                 'ipAddress' => $this->ipAddress,
-                'changedAt' => now()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i'),
+                'changedAt' => \App\Support\AppTimezone::format(now(), 'd M Y, H:i'),
                 'loginUrl' => MobileLink::url('/login'),
             ]);
     }
@@ -48,7 +48,7 @@ class PasswordChangedNotification extends Notification
      */
     public function toArray(object $notifiable): array
     {
-        $changedAt = now()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') . ' WIB';
+        $changedAt = \App\Support\AppTimezone::format(now(), 'd M Y, H:i');
 
         return [
             'title' => 'Kata Sandi Akun Diperbarui',

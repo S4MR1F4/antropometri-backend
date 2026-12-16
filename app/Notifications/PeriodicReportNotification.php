@@ -42,7 +42,7 @@ class PeriodicReportNotification extends Notification
                 'topContributors' => $this->reportData['top_contributors'] ?? [],
                 'criticalPreview' => $this->reportData['critical_preview'] ?? [],
                 'actionUrl' => MobileLink::url('/notifications'),
-                'generatedAt' => now()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i'),
+                'generatedAt' => \App\Support\AppTimezone::format(now(), 'd M Y, H:i'),
             ]);
 
         if ($criticalCount > 0) {

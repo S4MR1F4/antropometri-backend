@@ -86,7 +86,8 @@ class LandingPageController extends Controller
                         'avg_latency' => '< 120 ms',
                         'uptime' => '99.98%',
                     ],
-                    'last_updated' => now()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d M Y, H:i') . ' WIB',
+                    'last_updated' => \App\Support\AppTimezone::format(now(), 'd M Y, H:i'),
+                    'last_updated_iso' => now()->toIso8601String(),
                 ];
             } catch (\Throwable $e) {
                 return [
@@ -109,7 +110,8 @@ class LandingPageController extends Controller
                         'avg_latency' => '< 120 ms',
                         'uptime' => '99.98%',
                     ],
-                    'last_updated' => now()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d M Y, H:i') . ' WIB',
+                    'last_updated' => \App\Support\AppTimezone::format(now(), 'd M Y, H:i'),
+                    'last_updated_iso' => now()->toIso8601String(),
                 ];
             }
         });

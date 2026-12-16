@@ -13,7 +13,7 @@ Akun Anda telah aktif dan siap digunakan untuk layanan pemantauan gizi secara on
 | **Nama Lengkap** | {{ $userName }} |
 | **Email Terdaftar** | {{ $userEmail }} |
 | **Peran Akses** | {{ ucfirst($userRole) }} |
-| **Tanggal Registrasi** | {{ $registeredAt }} WIB |
+| **Tanggal Registrasi** | {{ $registeredAt }} |
 </x-mail::table>
 
 <x-mail::panel>

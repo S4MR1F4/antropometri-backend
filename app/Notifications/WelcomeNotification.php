@@ -34,7 +34,7 @@ class WelcomeNotification extends Notification
                 'userName' => $notifiable->name ?? 'Petugas',
                 'userEmail' => $notifiable->email ?? '-',
                 'userRole' => $notifiable->role ?? 'petugas',
-                'registeredAt' => now()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i'),
+                'registeredAt' => \App\Support\AppTimezone::format(now(), 'd M Y, H:i'),
                 'loginUrl' => MobileLink::url('/login'),
             ]);
     }

@@ -12,7 +12,7 @@ Gunakan tombol di bawah ini untuk membuka halaman pemulihan langsung di aplikasi
 
 `{{ $token }}`
 
-*Berlaku selama {{ $expiresMinutes }} menit sejak email ini dikirim ({{ $requestedAt }} WIB).*
+*Berlaku selama {{ $expiresMinutes }} menit sejak email ini dikirim ({{ $requestedAt }}).*
 </x-mail::panel>
 
 <x-mail::button :url="$resetUrl" color="primary">
@@ -23,7 +23,7 @@ Atur Ulang Kata Sandi Sekarang
 | Detail Keamanan | Informasi |
 | :--- | :--- |
 | **Akun** | {{ $userEmail }} |
-| **Waktu Permintaan** | {{ $requestedAt }} WIB |
+| **Waktu Permintaan** | {{ $requestedAt }} |
 | **Masa Berlaku Token** | {{ $expiresMinutes }} menit |
 </x-mail::table>
 

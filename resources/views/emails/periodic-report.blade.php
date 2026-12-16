@@ -61,6 +61,6 @@ Buka Dashboard &amp; Notifikasi di Aplikasi
 </x-mail::button>
 
 <x-slot:subcopy>
-Laporan dibuat otomatis pada {{ $generatedAt }} WIB oleh Sistem Informasi Antropometri.
+Laporan dibuat otomatis pada {{ $generatedAt }} oleh Sistem Informasi Antropometri.
 </x-slot:subcopy>
 </x-mail::message>

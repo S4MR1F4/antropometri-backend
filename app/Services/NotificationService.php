@@ -292,7 +292,7 @@ class NotificationService
                 'Total Data Tersinkron' => "{$total} pemeriksaan",
                 'Distribusi Kategori' => $categoryBreakdown,
                 'Kasus Perlu Perhatian' => $hasCritical ? "{$criticalCount} pasien" : 'Tidak ada (Semua Normal)',
-                'Waktu Sinkronisasi' => now()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') . ' WIB',
+                'Waktu Sinkronisasi' => \App\Support\AppTimezone::format(now(), 'd M Y, H:i'),
             ];
 
             if ($hasCritical) {
@@ -340,7 +340,7 @@ class NotificationService
         }
 
         $actorName = $actor?->name ?? 'Petugas';
-        $timestamp = now()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') . ' WIB';
+        $timestamp = \App\Support\AppTimezone::format(now(), 'd M Y, H:i');
 
         try {
             $recipients = User::where('role', 'admin')->get();
@@ -396,8 +396,8 @@ class NotificationService
                 default => now()->subDays(7)->startOfDay(),
             };
 
-        $periodLabel = $start->timezone('Asia/Jakarta')->translatedFormat('d M Y')
-            . ' - ' . $end->timezone('Asia/Jakarta')->translatedFormat('d M Y');
+        $periodLabel = \App\Support\AppTimezone::format($start, 'd M Y', false)
+            . ' - ' . \App\Support\AppTimezone::format($end, 'd M Y', false);
 
         $periodTitle = match ($period) {
             'daily' => 'Laporan Harian Antropometri',

@@ -67,7 +67,7 @@ class SystemNotification extends Notification
                 'recommendation' => $this->meta['recommendation'] ?? null,
                 'actionUrl' => $actionUrl,
                 'actionLabel' => $actionLabel,
-                'sentAt' => now()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i'),
+                'sentAt' => \App\Support\AppTimezone::format(now(), 'd M Y, H:i'),
             ]);
 
         if ($isCritical) {

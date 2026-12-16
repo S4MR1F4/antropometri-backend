@@ -1289,7 +1289,9 @@
                     <div class="verify-meta">
                         <div>
                             Diakses Pada
-                            <strong class="tabular">{{ now()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d M Y, H:i') }} WIB</strong>
+                            <strong class="tabular">
+                                <time datetime="{{ now()->toIso8601String() }}" data-local-time>{{ \App\Support\AppTimezone::format(now(), 'd M Y, H:i') }}</time>
+                            </strong>
                         </div>
                         <div>
                             Petugas Pemeriksa
@@ -1409,6 +1411,44 @@
 
             document.querySelectorAll('[data-copy-link]').forEach(function (btn) {
                 btn.addEventListener('click', copyCardLink);
+            });
+
+            // Auto-adjust timestamps to the visitor's own device timezone (WIB / WITA / WIT / local)
+            document.querySelectorAll('time[data-local-time]').forEach(function (el) {
+                const iso = el.getAttribute('datetime');
+                if (!iso) return;
+                const d = new Date(iso);
+                if (isNaN(d.getTime())) return;
+
+                const offsetMinutes = -d.getTimezoneOffset();
+                let zoneLabel = '';
+                if (offsetMinutes === 420) {
+                    zoneLabel = 'WIB';
+                } else if (offsetMinutes === 480) {
+                    zoneLabel = 'WITA';
+                } else if (offsetMinutes === 540) {
+                    zoneLabel = 'WIT';
+                } else {
+                    const sign = offsetMinutes >= 0 ? '+' : '-';
+                    const abs = Math.abs(offsetMinutes);
+                    const h = Math.floor(abs / 60);
+                    const m = abs % 60;
+                    zoneLabel = m === 0 ? 'UTC' + sign + h : 'UTC' + sign + h + ':' + String(m).padStart(2, '0');
+                }
+
+                try {
+                    const datePart = new Intl.DateTimeFormat('id-ID', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                    }).format(d);
+                    const timePart = new Intl.DateTimeFormat('id-ID', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: false,
+                    }).format(d).replace('.', ':');
+                    el.textContent = datePart + ', ' + timePart + ' ' + zoneLabel;
+                } catch (_) {}
             });
         });
     </script>

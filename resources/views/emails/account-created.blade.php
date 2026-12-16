@@ -12,7 +12,7 @@ Administrator (**{{ $adminName }}**) telah mendaftarkan akun Anda pada sistem **
 | **Email Login** | {{ $userEmail }} |
 | **Peran Akses** | {{ ucfirst($userRole) }} |
 | **Didaftarkan Oleh** | {{ $adminName }} |
-| **Waktu Pembuatan** | {{ $createdAt }} WIB |
+| **Waktu Pembuatan** | {{ $createdAt }} |
 </x-mail::table>
 
 @if(!empty($initialPassword))

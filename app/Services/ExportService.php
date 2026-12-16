@@ -135,7 +135,7 @@ class ExportService
             'stats' => $stats,
             'period' => $period,
             'filters' => $filters,
-            'date' => now()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d F Y'),
+            'date' => \App\Support\AppTimezone::format(now(), 'd F Y, H:i'),
             'measurements' => $allMeasurements,
             'byGender' => $byGender,
             'monthlyTrend' => $monthlyTrend,

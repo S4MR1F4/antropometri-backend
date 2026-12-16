@@ -130,7 +130,7 @@ class SummaryExport implements FromCollection, WithHeadings, WithTitle, WithStyl
         $rows[] = ['LAPORAN RINGKASAN & ANALISIS DATA ANTROPOMETRI'];
         $currentRow++; // 2
 
-        $rows[] = ['Waktu Ekspor', now()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d F Y H:i:s') . ' WIB'];
+        $rows[] = ['Waktu Ekspor', \App\Support\AppTimezone::format(now(), 'd F Y H:i:s')];
         $currentRow++; // 3
 
         $periodStr = (!empty($this->filters['from_date']) && !empty($this->filters['to_date']))

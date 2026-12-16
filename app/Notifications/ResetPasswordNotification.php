@@ -39,7 +39,7 @@ class ResetPasswordNotification extends Notification
                 'userEmail' => $notifiable->email ?? '-',
                 'token' => $this->token,
                 'expiresMinutes' => $expiresMinutes,
-                'requestedAt' => now()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i'),
+                'requestedAt' => \App\Support\AppTimezone::format(now(), 'd M Y, H:i'),
                 'resetUrl' => MobileLink::url('/password/reset/' . $this->token, [
                     'email' => $notifiable->email,
                 ]),

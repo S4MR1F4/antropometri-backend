@@ -38,7 +38,7 @@ class PasswordResetNotification extends Notification
                 'userEmail' => $notifiable->email ?? '-',
                 'newPassword' => $this->newPassword,
                 'adminName' => $adminLabel,
-                'resetAt' => now()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i'),
+                'resetAt' => \App\Support\AppTimezone::format(now(), 'd M Y, H:i'),
                 'loginUrl' => MobileLink::url('/login', ['reset' => 'success']),
             ]);
     }
@@ -60,7 +60,7 @@ class PasswordResetNotification extends Notification
             'is_critical' => false,
             'details' => [
                 'Diatur Ulang Oleh' => $adminLabel,
-                'Waktu' => now()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') . ' WIB',
+                'Waktu' => \App\Support\AppTimezone::format(now(), 'd M Y, H:i'),
             ],
         ];
     }

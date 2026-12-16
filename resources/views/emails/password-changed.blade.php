@@ -10,7 +10,7 @@ Kata sandi untuk akun Antropometri Anda (**{{ $userEmail }}**) telah berhasil di
 | :--- | :--- |
 | **Akun** | {{ $userEmail }} |
 | **Metode** | {{ $methodLabel }} |
-| **Waktu Perubahan** | {{ $changedAt }} WIB |
+| **Waktu Perubahan** | {{ $changedAt }} |
 @if(!empty($ipAddress))
 | **Alamat IP** | {{ $ipAddress }} |
 @endif
