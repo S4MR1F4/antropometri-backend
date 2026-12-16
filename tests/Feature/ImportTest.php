@@ -185,6 +185,8 @@ class ImportTest extends TestCase
         $measurement = Measurement::where('subject_id', $subject->id)->first();
         $this->assertNotNull($measurement);
         $this->assertTrue((bool) $measurement->is_pregnant);
-        $this->assertEquals('bumil', $measurement->category);
+        $this->assertEquals('dewasa', $measurement->category);
+        $this->assertEquals(1, Measurement::query()->filterCategory('bumil')->count());
+        $this->assertEquals(1, Measurement::query()->filterCategory('Ibu Hamil')->count());
     }
 }

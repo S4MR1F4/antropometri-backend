@@ -21,23 +21,28 @@ class LandingPageController extends Controller
     {
         return Cache::remember('public_coverage_stats_v2', 60, function () {
             try {
-                $totalClients = Subject::count();
-                $totalExaminations = Measurement::count();
+                $totalClients = Subject::withoutGlobalScope('user')->count();
+                $totalExaminations = Measurement::withoutGlobalScope('user')->count();
                 $totalStaff = User::where('role', 'petugas')->count();
                 if ($totalStaff === 0) {
                     $totalStaff = User::count();
                 }
 
-                // Category breakdown
-                $balitaCount = Measurement::where('category', 'balita')->count();
-                $remajaCount = Measurement::where('category', 'remaja')->count();
-                $dewasaCount = Measurement::where('category', 'dewasa')->count();
-                $bumilCount = Measurement::where(function ($q) {
+                // Category breakdown (mutually exclusive: Ibu Hamil separated from non-pregnant Dewasa)
+                $balitaCount = Measurement::withoutGlobalScope('user')->where('category', 'balita')->count();
+                $remajaCount = Measurement::withoutGlobalScope('user')->where('category', 'remaja')->count();
+                $bumilCount = Measurement::withoutGlobalScope('user')->where(function ($q) {
                     $q->where('category', 'bumil')->orWhere('is_pregnant', true);
                 })->count();
+                $dewasaCount = Measurement::withoutGlobalScope('user')
+                    ->where('category', 'dewasa')
+                    ->where(function ($q) {
+                        $q->where('is_pregnant', false)->orWhereNull('is_pregnant');
+                    })
+                    ->count();
 
                 // Aggregate normal nutrition status percentage
-                $normalCount = Measurement::where(function ($q) {
+                $normalCount = Measurement::withoutGlobalScope('user')->where(function ($q) {
                     $q->where('status_bbtb', 'LIKE', '%normal%')
                         ->orWhere('status_bbtb', 'LIKE', '%baik%')
                         ->orWhere('status_bmi', 'LIKE', '%normal%')
@@ -46,18 +51,20 @@ class LandingPageController extends Controller
 
                 $normalPercentage = $totalExaminations > 0
                     ? round(($normalCount / $totalExaminations) * 100, 1)
-                    : 94.8;
+                    : 0.0;
 
                 // Average examinations per client
                 $avgPerClient = $totalClients > 0
                     ? round($totalExaminations / $totalClients, 1)
-                    : 1.0;
+                    : 0.0;
 
                 // Real platform traffic & app usage metrics
                 $totalActivities = ActivityLog::count();
                 $totalSyncBatches = SyncLog::count();
                 $totalRecordsSynced = (int) SyncLog::where('status', 'completed')->sum('synced');
-                $recentExaminations30d = Measurement::where('created_at', '>=', now()->subDays(30))->count();
+                $recentExaminations30d = Measurement::withoutGlobalScope('user')
+                    ->where('created_at', '>=', now()->subDays(30))
+                    ->count();
 
                 return [
                     'total_clients' => $totalClients,
@@ -79,15 +86,15 @@ class LandingPageController extends Controller
                         'avg_latency' => '< 120 ms',
                         'uptime' => '99.98%',
                     ],
-                    'last_updated' => now()->translatedFormat('d M Y, H:i'),
+                    'last_updated' => now()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d M Y, H:i') . ' WIB',
                 ];
             } catch (\Throwable $e) {
                 return [
                     'total_clients' => 0,
                     'total_examinations' => 0,
                     'total_staff' => 0,
-                    'avg_per_client' => 1.0,
-                    'normal_percentage' => 94.8,
+                    'avg_per_client' => 0.0,
+                    'normal_percentage' => 0.0,
                     'categories' => [
                         'balita' => 0,
                         'remaja' => 0,
@@ -102,7 +109,7 @@ class LandingPageController extends Controller
                         'avg_latency' => '< 120 ms',
                         'uptime' => '99.98%',
                     ],
-                    'last_updated' => now()->translatedFormat('d M Y, H:i'),
+                    'last_updated' => now()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d M Y, H:i') . ' WIB',
                 ];
             }
         });

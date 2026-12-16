@@ -35,6 +35,7 @@ class CalculateDewasaAction
             $result['has_central_obesity'] = $obesityResult['has_obesity'];
             $result['status_central_obesity'] = $obesityResult['status'];
         } elseif ($isPregnant) {
+            $result['has_central_obesity'] = false;
             $result['status_central_obesity'] = 'Normal (Hamil)'; // Override for pregnant
         }
 

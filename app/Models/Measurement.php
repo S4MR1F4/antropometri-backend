@@ -93,6 +93,35 @@ class Measurement extends Model
     }
 
     /**
+     * Scope to filter measurements by category, supporting 'bumil'/'ibu hamil' via is_pregnant.
+     */
+    public function scopeFilterCategory($query, ?string $category)
+    {
+        if (empty($category)) {
+            return $query;
+        }
+
+        $normalized = strtolower(trim($category));
+        if (in_array($normalized, ['semua', 'all'], true)) {
+            return $query;
+        }
+
+        if (in_array($normalized, ['bumil', 'ibu hamil'], true)) {
+            return $query->where(function ($q) {
+                $q->where('is_pregnant', true)->orWhere('category', 'bumil');
+            });
+        }
+
+        if ($normalized === 'dewasa') {
+            return $query->where('category', 'dewasa')->where(function ($q) {
+                $q->where('is_pregnant', false)->orWhereNull('is_pregnant');
+            });
+        }
+
+        return $query->where('category', $normalized);
+    }
+
+    /**
      * Retrieve the model for a bound value without user global scope,
      * delegating authorization to policies.
      */

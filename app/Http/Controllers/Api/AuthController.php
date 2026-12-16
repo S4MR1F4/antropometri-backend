@@ -80,7 +80,8 @@ class AuthController extends Controller
      */
     public function login(LoginRequest $request): JsonResponse
     {
-        $user = User::where('email', $request->email)->first();
+        $normalizedEmail = strtolower(trim((string) $request->email));
+        $user = User::whereRaw('LOWER(email) = ?', [$normalizedEmail])->first();
 
         if (!$user || !Hash::check($request->password, $user->password)) {
             ActivityLog::create([

@@ -175,7 +175,7 @@ class SyncService
             try {
                 $localTime = Carbon::parse($createdAtLocal);
                 if ($existing->created_at && $localTime->lt($existing->created_at)) {
-                    $existing->update(['created_at' => $localTime]);
+                    $existing->forceFill(['created_at' => $localTime])->save();
 
                     ActivityLog::log(
                         'sync_update',

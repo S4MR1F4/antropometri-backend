@@ -124,7 +124,7 @@ class PatientCardTest extends TestCase
         $response->assertSee('Data Petugas');
     }
 
-    public function test_patient_card_redirects_from_measurement_id(): void
+    public function test_guest_cannot_enumerate_patient_card_via_measurement_id(): void
     {
         $user = User::factory()->create(['role' => 'petugas']);
 
@@ -147,9 +147,11 @@ class PatientCardTest extends TestCase
             'height' => 88.0,
         ]);
 
-        $response = $this->get('/card/measurement/' . $measurement->id);
+        $this->get('/card/measurement/' . $measurement->id)->assertStatus(404);
 
-        $response->assertRedirect('/card/patient/' . $subject->card_token);
+        $this->actingAs($user)
+            ->get('/card/measurement/' . $measurement->id)
+            ->assertRedirect('/card/patient/' . $subject->card_token);
     }
 
     public function test_non_existent_patient_card_returns_404(): void

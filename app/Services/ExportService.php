@@ -62,7 +62,7 @@ class ExportService
             $query->where('measurement_date', '<=', $filters['to_date']);
         }
         if (!empty($filters['category'])) {
-            $query->where('category', $filters['category']);
+            $query->filterCategory($filters['category']);
         }
         if (!empty($filters['user_id'])) {
             $query->where('user_id', $filters['user_id']);
@@ -102,7 +102,7 @@ class ExportService
                 $m->status_bbtb,
                 $m->status_imtu,
                 $m->status_bmi,
-                $m->status_kek ?? $m->status_lila,
+                $m->status_lila,
             ];
             foreach ($sList as $s) {
                 if (!$s) {
@@ -135,7 +135,7 @@ class ExportService
             'stats' => $stats,
             'period' => $period,
             'filters' => $filters,
-            'date' => now()->format('d F Y'),
+            'date' => now()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d F Y'),
             'measurements' => $allMeasurements,
             'byGender' => $byGender,
             'monthlyTrend' => $monthlyTrend,

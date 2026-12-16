@@ -30,7 +30,6 @@ class NotificationService
             $measurement->status_imtu,
             $measurement->status_bmi,
             $measurement->status_lila,
-            $measurement->status_kek,
         ]);
 
         foreach ($statuses as $status) {
@@ -46,7 +45,7 @@ class NotificationService
                 str_contains($normalized, 'obesitas') ||
                 str_contains($normalized, 'gizi lebih') ||
                 str_contains($normalized, 'risiko berat badan lebih') ||
-                str_contains($normalized, 'kek')
+                (str_contains($normalized, 'kek') && !str_contains($normalized, 'tidak') && !str_contains($normalized, 'normal'))
             ) {
                 return true;
             }

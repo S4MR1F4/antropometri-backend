@@ -24,6 +24,7 @@ class VersionController extends Controller
         $mustUpdate = $forceUpdate || ($currentVersion !== null && version_compare($currentVersion, $minVersion, '<'));
 
         return response()->json([
+            'success' => true,
             'status' => 'success',
             'data' => [
                 'latest_version' => $latestVersion,

@@ -25,9 +25,11 @@ class HistoryGroupedResource extends JsonResource
             'restore_available' => (bool) $this->trashed(),
             'measurement_count' => $this->measurements_count ?? 0,
 
-            // Latest measurement formatted as a summary
+            // Latest measurement formatted as a summary (null-safe for subjects with 0 measurements)
             'latest_measurement' => $this->whenLoaded('latestMeasurement', function () {
-                return new MeasurementSummaryResource($this->latestMeasurement);
+                return $this->latestMeasurement
+                    ? new MeasurementSummaryResource($this->latestMeasurement)
+                    : null;
             }),
         ];
     }

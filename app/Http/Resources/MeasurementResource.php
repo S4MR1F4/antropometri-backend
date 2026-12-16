@@ -30,7 +30,7 @@ class MeasurementResource extends JsonResource
             ],
             'subject_is_deleted' => (bool) $this->subject?->trashed(),
             'subject_deleted_at' => $this->subject?->deleted_at?->toIso8601String(),
-            'measurement_date' => $this->measurement_date->toDateString(),
+            'measurement_date' => $this->measurement_date?->toDateString(),
             'category' => $this->category,
             'weight' => $this->weight,
             'height' => $this->height,

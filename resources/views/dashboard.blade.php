@@ -82,7 +82,7 @@
           'name' => 'Antropometri Mobile',
           'operatingSystem' => 'Android',
           'applicationCategory' => 'MedicalApplication',
-          'softwareVersion' => '2.2.2',
+          'softwareVersion' => config('app.latest_version', '2.2.5'),
           'offers' => [
             '@type' => 'Offer',
             'price' => '0',
@@ -103,6 +103,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
     <style>
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
         :root {
             --primary: #0D9488;
             --primary-dark: #0F766E;
@@ -111,6 +116,8 @@
             --secondary: #2563EB;
             --secondary-light: #EFF6FF;
             --accent-emerald: #10B981;
+            --emerald-500: #10B981;
+            --emerald-700: #047857;
             --accent-amber: #F59E0B;
             --accent-rose: #EF4444;
             --accent-purple: #8B5CF6;
@@ -1843,7 +1850,7 @@
                     </div>
                     <h4 class="feature-module-title">Aplikasi Android &amp; Widget</h4>
                     <p class="feature-module-desc">Solusi mobile Posyandu offline-first dengan sinkronisasi background otomatis, enkripsi lokal AES-256, dan home screen widget praktis.</p>
-                    <a href="#mobile-app" class="feature-module-link">
+                    <a href="#unduh" class="feature-module-link">
                         <span>Jelajahi Fitur Mobile &amp; Unduh</span>
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"></polyline></svg>
                     </a>
@@ -1997,7 +2004,7 @@
                         <span class="stat-badge" style="background: #DEF7EC; color: #03543F;">Rentang Normal: -2 SD s.d. +1 SD</span>
                     </div>
                     <p style="font-size: 12px; color: var(--slate-600); margin-bottom: 16px;">
-                        Standar deviasi menggambarkan posisi relatif status gizi anak terhadap populasi referensi WHO. Pemantauan tiap bulan mendeteksi tren melandai (*growth faltering*) sebelum anak jatuh ke status stunting atau gizi buruk akut.
+                        Standar deviasi menggambarkan posisi relatif status gizi anak terhadap populasi referensi WHO. Pemantauan tiap bulan mendeteksi tren melandai (<em>growth faltering</em>) sebelum anak jatuh ke status stunting atau gizi buruk akut.
                     </p>
 
                     <!-- Bar Representasi Z-Score Spectrum -->
@@ -2042,7 +2049,7 @@
                         </li>
                         <li style="margin-bottom: 8px; display: flex; gap: 8px;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent-amber); flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                            <span><strong>Tren Tetap/Turun (T):</strong> Sinyal bahaya awal gangguan pertumbuhan (*faltering*). Wajib konseling gizi dan investigasi infeksi.</span>
+                            <span><strong>Tren Tetap/Turun (T):</strong> Sinyal bahaya awal gangguan pertumbuhan (<em>faltering</em>). Wajib konseling gizi dan investigasi infeksi.</span>
                         </li>
                         <li style="display: flex; gap: 8px;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--secondary); flex-shrink: 0; margin-top: 2px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
@@ -2207,7 +2214,7 @@
                         <strong>Ibu Hamil (KEK):</strong> Lingkar Lengan Atas (LILA) &lt; 23.5 cm mengindikasikan Kurang Energi Kronis (KEK) berisiko melahirkan bayi BBLR.
                     </p>
                     <p style="margin-bottom: 0;">
-                        <strong>Dewasa:</strong> IMT dihitung $BB / (TB)^2$. Obesitas Sentral dievaluasi dari Lingkar Perut dengan ambang batas batas Pria &gt; 90 cm dan Wanita &gt; 80 cm.
+                        <strong>Dewasa:</strong> IMT dihitung dengan rumus BB / (TB)<sup>2</sup>. Obesitas Sentral dievaluasi dari Lingkar Perut dengan ambang batas Pria &gt; 90 cm dan Wanita &gt; 80 cm.
                     </p>
                 </div>
             </div>
@@ -2233,9 +2240,9 @@
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3.609 1.814L13.793 12 3.61 22.186c-.372-.344-.61-.83-.61-1.386V3.2c0-.555.238-1.042.61-1.386zM15.207 13.414l2.793 2.793-12.78 7.377 9.987-10.17zm0-2.828L5.22 .416l12.78 7.377-2.793 2.793zm1.414 1.414l3.869-2.233c.895-.517.895-1.353 0-1.87l-3.869-2.234-2.121 2.121 2.121 2.121z"/></svg>
                                 Buka di Google Play
                             </a>
-                            <a href="/downloads/antropometri-latest.apk" class="btn-primary" download title="Unduh File APK Android (v2.2.0)">
+                            <a href="/downloads/antropometri-latest.apk" class="btn-primary" download title="Unduh File APK Android (v{{ config('app.latest_version', '2.2.5') }})">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                                Unduh Langsung APK (v2.2.2)
+                                Unduh Langsung APK (v{{ config('app.latest_version', '2.2.5') }})
                             </a>
                         </div>
 
@@ -2449,7 +2456,7 @@
                     <h5>Unduhan &amp; Legal</h5>
                     <ul>
                         <li><a href="/downloads/playstore" target="_blank" rel="noopener">Google Play Store</a></li>
-                        <li><a href="/downloads/antropometri-latest.apk" download>Unduh APK (v2.2.5)</a></li>
+                        <li><a href="/downloads/antropometri-latest.apk" download>Unduh APK (v{{ config('app.latest_version', '2.2.5') }})</a></li>
                         <li><a href="/downloads/Template_Perhitungan_Antropometri.xlsx" download>Template Excel (.xlsx)</a></li>
                         <li><a href="/privacy-policy">Kebijakan Privasi</a></li>
                         <li><a href="/terms">Syarat &amp; Ketentuan Layanan</a></li>

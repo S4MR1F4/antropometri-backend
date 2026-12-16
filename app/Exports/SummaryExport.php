@@ -63,7 +63,7 @@ class SummaryExport implements FromCollection, WithHeadings, WithTitle, WithStyl
             $query->where('measurement_date', '<=', $this->filters['to_date']);
         }
         if (!empty($this->filters['category'])) {
-            $query->where('category', $this->filters['category']);
+            $query->filterCategory($this->filters['category']);
         }
 
         if (!empty($this->filters['user_id'])) {
@@ -74,7 +74,7 @@ class SummaryExport implements FromCollection, WithHeadings, WithTitle, WithStyl
 
         // 2. Prepare Aggregates
         $total = $measurements->count();
-        $byCategory = $measurements->groupBy('category')->map(fn($group) => $group->count());
+        $byCategory = $measurements->groupBy(fn($m) => $m->is_pregnant ? 'Ibu Hamil' : ucfirst($m->category ?? 'Lainnya'))->map(fn($group) => $group->count());
         $byGender = $measurements->groupBy(fn($m) => $m->subject->gender ?? 'Tidak Diketahui')->map(fn($group) => $group->count());
         $monthlyTrend = $measurements->filter(fn($m) => !empty($m->measurement_date))
             ->groupBy(fn($m) => \Illuminate\Support\Carbon::parse($m->measurement_date)->format('Y-m'))
@@ -90,15 +90,18 @@ class SummaryExport implements FromCollection, WithHeadings, WithTitle, WithStyl
             'Sangat Pendek' => 0,
             'Pendek' => 0,
             'Tinggi' => 0,
+            'Risiko KEK (Bumil)' => 0,
         ];
 
         foreach ($measurements as $m) {
-            $sList = [$m->status_bbu, $m->status_tbu, $m->status_bbtb, $m->status_imtu, $m->status_bmi];
+            $sList = [$m->status_bbu, $m->status_tbu, $m->status_bbtb, $m->status_imtu, $m->status_bmi, $m->status_lila];
             foreach ($sList as $s) {
                 if (!$s) continue;
                 $lowS = strtolower($s);
 
-                if (str_contains($lowS, 'buruk') || str_contains($lowS, 'tingkat berat') || str_contains($lowS, 'sangat kurus'))
+                if (str_contains($lowS, 'kek') && !str_contains($lowS, 'tidak') && !str_contains($lowS, 'normal'))
+                    $statusCounts['Risiko KEK (Bumil)']++;
+                elseif (str_contains($lowS, 'buruk') || str_contains($lowS, 'tingkat berat') || str_contains($lowS, 'sangat kurus'))
                     $statusCounts['Sangat Kurus / Gizi Buruk']++;
                 elseif (str_contains($lowS, 'kurang') || str_contains($lowS, 'tingkat ringan') || (str_contains($lowS, 'kurus') && !str_contains($lowS, 'sangat')))
                     $statusCounts['Kurus / Gizi Kurang']++;
@@ -127,7 +130,7 @@ class SummaryExport implements FromCollection, WithHeadings, WithTitle, WithStyl
         $rows[] = ['LAPORAN RINGKASAN & ANALISIS DATA ANTROPOMETRI'];
         $currentRow++; // 2
 
-        $rows[] = ['Waktu Ekspor', now()->format('d F Y H:i:s')];
+        $rows[] = ['Waktu Ekspor', now()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d F Y H:i:s') . ' WIB'];
         $currentRow++; // 3
 
         $periodStr = (!empty($this->filters['from_date']) && !empty($this->filters['to_date']))
@@ -199,8 +202,8 @@ class SummaryExport implements FromCollection, WithHeadings, WithTitle, WithStyl
         $this->trendStartRow = $currentRow;
         $this->trendCount = 0;
         foreach ($monthlyTrend as $month => $count) {
-            $dateObj = \DateTime::createFromFormat('!Y-m', $month);
-            $rows[] = [$dateObj ? $dateObj->format('F Y') : $month, $count];
+            $dateObj = \Illuminate\Support\Carbon::createFromFormat('!Y-m', $month);
+            $rows[] = [$dateObj ? $dateObj->locale('id')->translatedFormat('F Y') : $month, $count];
             $currentRow++;
             $this->trendCount++;
         }

@@ -43,7 +43,7 @@ class MeasurementController extends Controller
         $measurements = $this->measurementService->getMeasurements(
             subject: $subject,
             filters: $request->only(['from_date', 'to_date']),
-            perPage: $request->integer('per_page', 10)
+            perPage: min(max($request->integer('per_page', 10), 1), 500)
         );
 
         return $this->successResponse(
@@ -76,7 +76,7 @@ class MeasurementController extends Controller
     {
         $measurements = $this->measurementService->getAllMeasurements(
             filters: $request->only(['from_date', 'to_date', 'category', 'search', 'only_trashed']),
-            perPage: $request->integer('per_page', 15)
+            perPage: min(max($request->integer('per_page', 15), 1), 500)
         );
 
         return $this->successResponse(
@@ -100,7 +100,7 @@ class MeasurementController extends Controller
     {
         $subjects = $this->measurementService->getGroupedHistory(
             filters: $request->only(['search', 'only_trashed']),
-            perPage: $request->integer('per_page', 10)
+            perPage: min(max($request->integer('per_page', 10), 1), 500)
         );
 
         return $this->successResponse(
@@ -180,7 +180,14 @@ class MeasurementController extends Controller
         $this->authorize('view', $measurement);
 
         return $this->successResponse(
-            data: ['measurement' => new MeasurementResource($measurement->load('subject'))]
+            data: [
+                'measurement' => new MeasurementResource(
+                    $measurement->load([
+                        'subject' => fn ($q) => $q->withoutGlobalScope('user')->withTrashed(),
+                        'user',
+                    ])
+                ),
+            ]
         );
     }
 

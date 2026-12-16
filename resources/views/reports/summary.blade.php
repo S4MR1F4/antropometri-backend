@@ -237,7 +237,7 @@
             @foreach($monthlyTrend as $month => $count)
                 @php
                     $percent = ($count / $maxTrend) * 100;
-                    $monthName = \Carbon\Carbon::createFromFormat('Y-m', $month)->translatedFormat('F Y');
+                    $monthName = \Carbon\Carbon::createFromFormat('!Y-m', $month)->locale('id')->translatedFormat('F Y');
                 @endphp
                 <tr>
                     <td>{{ $monthName }}</td>
@@ -308,7 +308,7 @@
                                 Umur: {{ floor(($m->age_in_months ?? 0) / 12) }} Thn {{ ($m->age_in_months ?? 0) % 12 }} Bln
                             </div>
                             <div style="margin-top: 5px;">
-                                <span class="badge">{{ $m->category === 'bumil' ? 'Ibu Hamil' : ucfirst($m->category ?? '-') }}</span>
+                                <span class="badge">{{ ($m->is_pregnant || $m->category === 'bumil') ? 'Ibu Hamil' : ucfirst($m->category ?? '-') }}</span>
                             </div>
                         </td>
                         <td style="vertical-align: top; font-size: 9.5px;">

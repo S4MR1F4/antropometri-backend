@@ -277,7 +277,7 @@ class MeasurementService
      */
     public function updateMeasurement(Measurement $measurement, array $data): Measurement
     {
-        $subject = $measurement->subject;
+        $subject = $measurement->subject()->withoutGlobalScope('user')->withTrashed()->firstOrFail();
 
         $ageInMonths = $this->subjectService->calculateAgeInMonths(
             $subject->date_of_birth,
@@ -394,9 +394,17 @@ class MeasurementService
             $syncData['measurement_date']
         );
 
-        // Determine category
+        // Determine category safely (always map to valid DB enum: balita, remaja, dewasa)
         $isPregnant = isset($syncData['is_pregnant']) ? (bool) $syncData['is_pregnant'] : false;
-        $category = $syncData['category'] ?? $this->subjectService->determineCategory($ageInMonths, $isPregnant);
+        $rawCategory = isset($syncData['category']) ? strtolower(trim((string) $syncData['category'])) : '';
+        if ($rawCategory === 'bumil' || $rawCategory === 'ibu hamil') {
+            $isPregnant = true;
+            $rawCategory = '';
+        }
+        $category = in_array($rawCategory, ['balita', 'remaja', 'dewasa'], true)
+            ? $rawCategory
+            : $this->subjectService->determineCategory($ageInMonths, $isPregnant);
+        $syncData['is_pregnant'] = $isPregnant;
 
         // If sync data already has calculated results, use them
         // Otherwise, calculate fresh
@@ -476,6 +484,7 @@ class MeasurementService
             'dewasa' => [
                 'bmi' => $data['bmi'] ?? null,
                 'status_bmi' => $data['status_bmi'] ?? null,
+                'status_lila' => $data['status_lila'] ?? null,
                 'has_central_obesity' => $data['has_central_obesity'] ?? null,
             ],
             default => [],
@@ -487,7 +496,7 @@ class MeasurementService
      */
     public function getMeasurements(Subject $subject, array $filters = [], int $perPage = 10)
     {
-        $query = $subject->measurements()->latest('measurement_date');
+        $query = $subject->measurements()->with(['subject', 'user'])->latest('measurement_date');
 
         if (!empty($filters['from_date'])) {
             $query->where('measurement_date', '>=', $filters['from_date']);
@@ -535,15 +544,15 @@ class MeasurementService
         }
 
         if (!empty($filters['category'])) {
-            $query->where('category', $filters['category']);
+            $query->filterCategory($filters['category']);
         }
 
         if (!empty($filters['search'])) {
             $search = $filters['search'];
             $query->where(function ($q) use ($search) {
-                // Search by patient name
+                // Search by patient name (including trashed subjects)
                 $q->whereHas('subject', function ($sq) use ($search) {
-                    $sq->where('name', 'like', "%{$search}%");
+                    $sq->withTrashed()->where('name', 'like', "%{$search}%");
                 })
                     // Or search by staff name
                     ->orWhereHas('user', function ($uq) use ($search) {
@@ -579,8 +588,8 @@ class MeasurementService
             });
         }
 
-        // Load only latestMeasurement + measurements_count (avoids over-fetching all measurement rows)
-        $query->with(['latestMeasurement'])
+        // Load only latestMeasurement (with nested subject/user) + measurements_count
+        $query->with(['latestMeasurement.subject', 'latestMeasurement.user'])
             ->withCount([
                 'measurements' => function ($q) use ($filters) {
                     if (!empty($filters['only_mine'])) {

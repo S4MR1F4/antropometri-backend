@@ -22,8 +22,12 @@ class EncryptPayload
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // Bypass for testing to allow standard JSON assertions
-        if (app()->environment('testing')) {
+        // Bypass for testing and public web/uptime JSON endpoints
+        if (
+            app()->environment('testing') ||
+            $request->is('api/health') ||
+            $request->is('api/public/*')
+        ) {
             return $next($request);
         }
         // 1. Decrypt Incoming Request if it has 'payload'

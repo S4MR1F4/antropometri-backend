@@ -63,7 +63,13 @@ class MeasurementsImport implements ToCollection, WithHeadingRow, WithMultipleSh
 
                 $genderRaw = $this->getValue($row, ['jenis_kelamin_lp', 'jenis_kelamin', 'subject_gender', 'gender', 'sex', 'jk'], 'L');
                 $genderStr = strtoupper(trim((string)$genderRaw));
-                $gender = ($genderStr === 'P' || str_starts_with($genderStr, 'P') || str_contains($genderStr, 'WANITA') || str_contains($genderStr, 'PEREMPUAN') || $genderStr === 'F') ? 'P' : 'L';
+                if (in_array($genderStr, ['L', 'M'], true) || str_contains($genderStr, 'LAKI') || str_contains($genderStr, 'PRIA') || str_contains($genderStr, 'MALE')) {
+                    $gender = 'L';
+                } elseif (in_array($genderStr, ['P', 'F'], true) || str_contains($genderStr, 'PEREMPUAN') || str_contains($genderStr, 'WANITA') || str_contains($genderStr, 'FEMALE')) {
+                    $gender = 'P';
+                } else {
+                    $gender = 'L';
+                }
 
                 $pregnantRaw = $this->getValue($row, ['hamil_yt', 'hamil', 'is_pregnant', 'pregnant'], 'T');
                 $isPregnant = in_array(strtoupper(trim((string)$pregnantRaw)), ['Y', '1', 'TRUE', 'YA', 'IYA', 'IYAH', 'HAMIL']);
@@ -90,11 +96,14 @@ class MeasurementsImport implements ToCollection, WithHeadingRow, WithMultipleSh
                 $headCirc = $this->parseNumeric($this->getValue($row, ['lingkar_kepala_cm', 'lingkar_kepala', 'head_circumference', 'lk']));
                 $waistCirc = $this->parseNumeric($this->getValue($row, ['lingkar_perut_cm', 'lingkar_perut', 'waist_circumference', 'lp']));
 
-                // Biological range validation
-                if ($weight !== null && ($weight < 0.5 || $weight > 350)) {
+                // Required anthropometric values + biological range validation
+                if ($weight === null || $height === null) {
+                    throw new \InvalidArgumentException('Berat badan dan tinggi badan wajib diisi.');
+                }
+                if ($weight < 0.5 || $weight > 350) {
                     throw new \InvalidArgumentException("Berat badan ($weight kg) di luar rentang valid.");
                 }
-                if ($height !== null && ($height < 20 || $height > 250)) {
+                if ($height < 20 || $height > 250) {
                     throw new \InvalidArgumentException("Tinggi badan ($height cm) di luar rentang valid.");
                 }
                 if ($lila !== null && ($lila < 5 || $lila > 70)) {
@@ -131,7 +140,7 @@ class MeasurementsImport implements ToCollection, WithHeadingRow, WithMultipleSh
 
                 $this->importedCount++;
 
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 Log::error('Import error row: ' . json_encode($row) . ' Error: ' . $e->getMessage());
                 $this->skippedCount++;
             }

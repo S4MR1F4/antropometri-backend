@@ -35,7 +35,7 @@ class SubjectController extends Controller
     {
         $subjects = $this->subjectService->getSubjects(
             filters: $request->only(['search', 'category', 'gender', 'sort_by', 'sort_dir', 'trashed', 'only_trashed']),
-            perPage: $request->integer('per_page', 15)
+            perPage: min(max($request->integer('per_page', 15), 1), 500)
         );
 
         return $this->successResponse(

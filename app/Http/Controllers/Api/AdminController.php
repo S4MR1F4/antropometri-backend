@@ -63,7 +63,8 @@ class AdminController extends Controller
             });
         }
 
-        $users = $query->paginate($request->integer('per_page', 15));
+        $perPage = min(max($request->integer('per_page', 15), 1), 500);
+        $users = $query->paginate($perPage);
         $currentUser = $request->user();
 
         $users->getCollection()->transform(function (User $user) use ($currentUser) {
@@ -163,13 +164,20 @@ class AdminController extends Controller
         }
 
         $oldValues = $user->toArray();
+        $oldRole = $user->role;
 
         $updateData = $request->only(['name', 'email', 'role']);
-        if ($request->filled('password')) {
+        $passwordChanged = $request->filled('password');
+        if ($passwordChanged) {
             $updateData['password'] = Hash::make($request->input('password'));
         }
 
         $user->update($updateData);
+
+        // Revoke active Sanctum tokens when password or role changes
+        if ($passwordChanged || ($request->filled('role') && $request->input('role') !== $oldRole)) {
+            $user->tokens()->delete();
+        }
 
         ActivityLog::log(
             'admin_update_user',
@@ -212,6 +220,7 @@ class AdminController extends Controller
             );
         }
 
+        $user->tokens()->delete();
         $user->delete();
 
         ActivityLog::log('admin_delete_user', 'User', $user->id, $reassigned, $oldValues);

@@ -29,7 +29,7 @@ trait BelongsToUser
         // Global scope: non-admin users only see their own data
         static::addGlobalScope('user', function (Builder $query) {
             if (auth()->check() && !auth()->user()->isAdmin()) {
-                $query->where('user_id', auth()->id());
+                $query->where($query->qualifyColumn('user_id'), auth()->id());
             }
         });
     }

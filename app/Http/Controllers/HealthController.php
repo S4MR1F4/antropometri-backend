@@ -19,15 +19,17 @@ class HealthController extends Controller
             $dbStatus = 'disconnected';
         }
 
+        $isHealthy = $dbStatus === 'connected';
+
         return response()->json([
-            'success' => true,
-            'status' => 'ok',
+            'success' => $isHealthy,
+            'status' => $isHealthy ? 'ok' : 'degraded',
             'timestamp' => now()->toIso8601String(),
             'services' => [
                 'database' => $dbStatus,
                 'api' => 'up',
             ],
-            'version' => '1.0.0',
-        ]);
+            'version' => config('app.latest_version', '2.2.5'),
+        ], $isHealthy ? 200 : 503);
     }
 }

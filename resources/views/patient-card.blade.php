@@ -1289,7 +1289,7 @@
                     <div class="verify-meta">
                         <div>
                             Diakses Pada
-                            <strong class="tabular">{{ now()->locale('id')->translatedFormat('d M Y, H:i') }} WIB</strong>
+                            <strong class="tabular">{{ now()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d M Y, H:i') }} WIB</strong>
                         </div>
                         <div>
                             Petugas Pemeriksa

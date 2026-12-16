@@ -93,7 +93,13 @@ class PatientCardController extends Controller
      */
     public function showMeasurement(Request $request, int|string $measurement): RedirectResponse
     {
-        $measurementModel = Measurement::withTrashed()->with('subject')->find($measurement);
+        if (!$request->user() && !$request->hasValidSignature()) {
+            abort(404, 'Data Pemeriksaan Tidak Ditemukan.');
+        }
+
+        $measurementModel = Measurement::withTrashed()
+            ->with(['subject' => fn ($q) => $q->withoutGlobalScope('user')->withTrashed()])
+            ->find($measurement);
 
         if (!$measurementModel || !$measurementModel->subject) {
             abort(404, 'Data Pemeriksaan Tidak Ditemukan.');

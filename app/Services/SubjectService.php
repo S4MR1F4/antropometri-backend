@@ -19,8 +19,7 @@ class SubjectService
     public function getSubjects(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         $query = Subject::query()
-            ->withTrashed()
-            ->with('latestMeasurement')
+            ->with(['latestMeasurement.subject', 'latestMeasurement.user'])
             ->withCount('measurements');
 
         // RBAC: Removed user_id restriction to allow global search for duplicate prevention.
@@ -56,21 +55,19 @@ class SubjectService
             $query->where('gender', $filters['gender']);
         }
 
-        // Trashed filter
-        if (isset($filters['trashed']) && $filters['trashed']) {
+        // Trashed filter (only include soft-deleted subjects when explicitly requested)
+        if (!empty($filters['only_trashed']) || !empty($filters['trashed'])) {
             $query->onlyTrashed();
-        } else {
-            // Default to not showing trashed unless explicitly asked, or keep withTrashed?
-            // Actually, existing code used withTrashed() unconditionally. 
-            // If they want ONLY trashed:
-            if (isset($filters['only_trashed']) && $filters['only_trashed']) {
-                $query->onlyTrashed();
-            }
+        } elseif (!empty($filters['with_trashed'])) {
+            $query->withTrashed();
         }
 
-        // Sorting
-        $sortBy = $filters['sort_by'] ?? 'created_at';
-        $sortDir = $filters['sort_dir'] ?? 'desc';
+        // Sorting (strict allowlist to prevent SQL injection / invalid column errors)
+        $allowedSorts = ['id', 'name', 'date_of_birth', 'created_at', 'updated_at'];
+        $sortBy = in_array($filters['sort_by'] ?? '', $allowedSorts, true)
+            ? $filters['sort_by']
+            : 'created_at';
+        $sortDir = strtolower((string) ($filters['sort_dir'] ?? 'desc')) === 'asc' ? 'asc' : 'desc';
         $query->orderBy($sortBy, $sortDir);
 
         return $query->paginate($perPage);
@@ -104,6 +101,10 @@ class SubjectService
      */
     public function updateSubject(Subject $subject, array $data): Subject
     {
+        if (isset($data['name'])) {
+            $data['normalized_name'] = Subject::normalizeName($data['name']);
+        }
+
         // Check for duplicate if name or date_of_birth changed
         if (isset($data['normalized_name']) || isset($data['date_of_birth'])) {
             $normalizedName = $data['normalized_name'] ?? $subject->normalized_name;

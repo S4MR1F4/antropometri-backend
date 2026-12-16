@@ -221,6 +221,22 @@
             flex-wrap: wrap;
             gap: 12px;
         }
+
+        @media (max-width: 640px) {
+            .brand {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .header-actions {
+                width: 100%;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            section {
+                padding: 20px 16px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -309,7 +325,7 @@
 
         <section>
             <h2>7. Hak Kekayaan Intelektual</h2>
-            <p>Seluruh arsitektur perangkat lunak, algoritma z-score, desain antarmuka, tata letak kartu pasien digital, logo, dan dokumentasi sistem merupakan hak kekayaan intelektual SAMRIFA Studio Teknologi. Pengguna dilarang merekayasa balik (*reverse engineer*), mendekompilasi kode sumber, atau mendistribusikan ulang aplikasi tanpa izin pengembang.</p>
+            <p>Seluruh arsitektur perangkat lunak, algoritma z-score, desain antarmuka, tata letak kartu pasien digital, logo, dan dokumentasi sistem merupakan hak kekayaan intelektual SAMRIFA Studio Teknologi. Pengguna dilarang merekayasa balik (<em>reverse engineer</em>), mendekompilasi kode sumber, atau mendistribusikan ulang aplikasi tanpa izin pengembang.</p>
         </section>
 
         <section>

@@ -29,7 +29,7 @@ class StatisticsService
         }
 
         if (!empty($filters['category'])) {
-            $query->where('category', $filters['category']);
+            $query->filterCategory($filters['category']);
         }
 
         if (!empty($filters['user_id'])) {
@@ -91,6 +91,7 @@ class StatisticsService
      */
     protected function getStatusDistribution($query): array
     {
+        $kekCondition = "(LOWER(COALESCE(status_lila, '')) LIKE '%kek%' AND LOWER(COALESCE(status_lila, '')) NOT LIKE '%tidak%' AND LOWER(COALESCE(status_lila, '')) NOT LIKE '%normal%')";
         $stuntingCondition = "LOWER(COALESCE(status_tbu, '')) LIKE '%pendek%'";
         $wastingCondition = implode(' OR ', [
             "LOWER(COALESCE(status_bbtb, '')) LIKE '%kurang%'",
@@ -101,6 +102,7 @@ class StatisticsService
             "LOWER(COALESCE(status_imtu, '')) LIKE '%kurang%'",
             "LOWER(COALESCE(status_bmi, '')) LIKE '%kurus%'",
             "LOWER(COALESCE(status_bmi, '')) LIKE '%kurang%'",
+            $kekCondition,
         ]);
         $obesityCondition = implode(' OR ', [
             "LOWER(COALESCE(status_bbtb, '')) LIKE '%lebih%'",

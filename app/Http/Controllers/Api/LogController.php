@@ -39,7 +39,7 @@ class LogController extends Controller
             });
         }
 
-        $logs = $query->paginate($request->integer('per_page', 30));
+        $logs = $query->paginate(min(max($request->integer('per_page', 30), 1), 500));
 
         return $this->successResponse(data: [
             'logs' => collect($logs->items())->map(fn(ActivityLog $log) => [

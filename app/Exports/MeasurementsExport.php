@@ -48,7 +48,7 @@ class MeasurementsExport implements FromQuery, WithHeadings, WithMapping, WithTi
         }
 
         if (!empty($this->filters['category'])) {
-            $query->where('category', $this->filters['category']);
+            $query->filterCategory($this->filters['category']);
         }
 
         if (!empty($this->filters['user_id'])) {
@@ -94,16 +94,16 @@ class MeasurementsExport implements FromQuery, WithHeadings, WithMapping, WithTi
         $this->rowNumber++;
         $row = $this->rowNumber + 1;
 
-        // Auto formulas for Excel interactivity
+        // Auto formulas for Excel interactivity (using "" checks so formula cells never produce #VALUE!)
         $formulaAgeMonths = '=IF(OR(ISBLANK(C'.$row.'),ISBLANK(D'.$row.')),"",DATEDIF(C'.$row.',D'.$row.',"m"))';
-        $formulaAgeYears = '=IF(ISBLANK(K'.$row.'),"",ROUND(K'.$row.'/12,1))';
-        $formulaCategory = '=IF(F'.$row.'="Y","bumil",IF(K'.$row.'<=60,"balita",IF(K'.$row.'<=216,"remaja","dewasa")))';
-        $formulaBmi = '=IF(OR(ISBLANK(G'.$row.'),ISBLANK(H'.$row.')),"",ROUND(G'.$row.'/((H'.$row.'/100)*(H'.$row.'/100)),2))';
-        $formulaStatusBmi = '=IF(ISBLANK(V'.$row.'),"",IF(V'.$row.'<18.5,"Berat Badan Kurang",IF(V'.$row.'<=25,"Normal",IF(V'.$row.'<=27,"Kelebihan Berat Badan Ringan","Kelebihan Berat Badan Berat"))))';
+        $formulaAgeYears = '=IF(K'.$row.'="","",ROUND(K'.$row.'/12,1))';
+        $formulaCategory = '=IF(F'.$row.'="Y","bumil",IF(K'.$row.'="","",IF(K'.$row.'<=60,"balita",IF(K'.$row.'<=216,"remaja","dewasa"))))';
+        $formulaBmi = '=IF(OR(ISBLANK(G'.$row.'),ISBLANK(H'.$row.'),H'.$row.'<=0),"",ROUND(G'.$row.'/((H'.$row.'/100)*(H'.$row.'/100)),2))';
+        $formulaStatusBmi = '=IF(V'.$row.'="","",IF(V'.$row.'<17,"Sangat Kurus",IF(V'.$row.'<18.5,"Kurus",IF(V'.$row.'<=25,"Normal",IF(V'.$row.'<=27,"Gemuk","Obesitas")))))';
 
         return [
             $this->rowNumber,
-            $measurement->subject->name ?? '',
+            $this->sanitizeFormulaCell($measurement->subject->name ?? ''),
             $measurement->subject->date_of_birth ? $measurement->subject->date_of_birth->format('Y-m-d') : null,
             $measurement->measurement_date ? $measurement->measurement_date->format('Y-m-d') : null,
             $measurement->subject->gender ?? '',
@@ -125,9 +125,23 @@ class MeasurementsExport implements FromQuery, WithHeadings, WithMapping, WithTi
             $measurement->status_imtu,
             $formulaBmi,
             $formulaStatusBmi,
-            $measurement->status_kek ?? $measurement->status_lila,
-            $measurement->recommendation,
+            $measurement->status_lila,
+            $this->sanitizeFormulaCell($measurement->recommendation),
         ];
+    }
+
+    /**
+     * Neutralize spreadsheet formula injection (=, +, -, @, tab, CR) on untrusted text cells.
+     */
+    private function sanitizeFormulaCell(?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return $value;
+        }
+        if (preg_match('/^[=+\-@\t\r]/', $value)) {
+            return "'" . $value;
+        }
+        return $value;
     }
 
     public function styles(Worksheet $sheet)
