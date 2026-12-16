@@ -39,6 +39,20 @@
     $isMale = strtoupper((string) ($subject->gender ?? '')) === 'L';
     $examinerName = $latest?->user?->name ?? $subject->user?->name ?? 'Petugas Pemeriksa';
     $patientCode = '#' . str_pad((string) $subject->id, 5, '0', STR_PAD_LEFT);
+    $remMonths = $currentAgeMonths % 12;
+    if ($currentAgeYears >= 5) {
+        $ageDisplay = $remMonths > 0 ? "{$currentAgeYears} Thn {$remMonths} Bln" : "{$currentAgeYears} Tahun";
+    } elseif ($currentAgeYears > 0) {
+        $ageDisplay = "{$currentAgeYears} Thn {$remMonths} Bln ({$currentAgeMonths} Bln)";
+    } else {
+        $ageDisplay = "{$currentAgeMonths} Bulan";
+    }
+    $dobDisplay = $subject->date_of_birth
+        ? $subject->date_of_birth->copy()->locale('id')->translatedFormat('d M Y')
+        : '-';
+    $latestDateDisplay = ($latest && $latest->measurement_date)
+        ? $latest->measurement_date->copy()->locale('id')->translatedFormat('d M Y')
+        : '-';
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -81,10 +95,6 @@
             --err-fg: #991B1B;
             --err-bg: #FEF2F2;
             --err-border: #FECACA;
-
-            --radius-lg: 16px;
-            --radius-md: 12px;
-            --radius-sm: 8px;
         }
 
         *, *::before, *::after {
@@ -96,7 +106,8 @@
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background: var(--canvas);
             color: var(--ink-900);
-            line-height: 1.55;
+            line-height: 1.5;
+            font-size: 14px;
             -webkit-font-smoothing: antialiased;
         }
 
@@ -114,13 +125,13 @@
 
         .skip-link:focus {
             position: fixed;
-            top: 12px;
-            left: 12px;
+            top: 8px;
+            left: 8px;
             z-index: 100;
             background: var(--brand-900);
             color: #FFFFFF;
-            padding: 10px 16px;
-            border-radius: var(--radius-sm);
+            padding: 8px 14px;
+            border-radius: 8px;
             font-weight: 700;
             text-decoration: none;
         }
@@ -134,7 +145,7 @@
             font-variant-numeric: tabular-nums;
         }
 
-        /* Sticky Top Header */
+        /* Slim Single-Row Sticky Header */
         .site-header {
             position: sticky;
             top: 0;
@@ -144,48 +155,50 @@
         }
 
         .header-inner {
-            max-width: 960px;
+            max-width: 860px;
             margin: 0 auto;
-            padding: 12px 16px;
+            padding: 8px 16px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
+            gap: 10px;
         }
 
         .brand-link {
             display: inline-flex;
             align-items: center;
-            gap: 10px;
+            gap: 9px;
             text-decoration: none;
             color: var(--ink-900);
+            min-width: 0;
         }
 
         .brand-logo {
-            width: 34px;
-            height: 34px;
+            width: 28px;
+            height: 28px;
             aspect-ratio: 1;
-            border-radius: 9px;
+            border-radius: 7px;
             object-fit: cover;
             border: 1px solid var(--border);
+            flex-shrink: 0;
         }
 
         .brand-text {
             display: flex;
             flex-direction: column;
-            line-height: 1.2;
+            line-height: 1.15;
+            min-width: 0;
         }
 
         .brand-name {
-            font-size: 0.9375rem;
+            font-size: 0.875rem;
             font-weight: 800;
-            letter-spacing: -0.01em;
             color: var(--brand-900);
+            letter-spacing: -0.01em;
         }
 
         .brand-caption {
-            font-size: 0.72rem;
+            font-size: 0.675rem;
             font-weight: 600;
             color: var(--ink-500);
         }
@@ -193,25 +206,36 @@
         .header-actions {
             display: flex;
             align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .header-mobile-id {
+            display: none;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--ink-700);
+            background: var(--surface-muted);
+            border: 1px solid var(--border);
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         }
 
         .btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 7px;
-            min-block-size: 38px;
-            padding: 0 14px;
-            border-radius: var(--radius-sm);
+            gap: 6px;
+            min-block-size: 34px;
+            padding: 0 11px;
+            border-radius: 7px;
             font-family: inherit;
-            font-size: 0.8125rem;
+            font-size: 0.75rem;
             font-weight: 700;
             text-decoration: none;
             cursor: pointer;
             border: 1px solid transparent;
-            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
             white-space: nowrap;
         }
 
@@ -244,31 +268,24 @@
             background: var(--brand-100);
         }
 
-        @media (pointer: coarse) {
-            .btn {
-                min-block-size: 44px;
-                padding: 0 16px;
-            }
-        }
-
-        /* Main Sheet Container */
+        /* Main Compact Document Sheet */
         .page-shell {
-            max-width: 960px;
+            max-width: 860px;
             margin: 0 auto;
-            padding: 24px 16px 48px;
+            padding: 16px 16px 40px;
         }
 
         .record-sheet {
             background: var(--surface);
             border: 1px solid var(--border);
-            border-top: 4px solid var(--brand-900);
-            border-radius: var(--radius-lg);
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+            border-top: 3px solid var(--brand-900);
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
             overflow: hidden;
         }
 
         .sheet-section {
-            padding: 24px 28px;
+            padding: 16px 20px;
             border-bottom: 1px solid var(--border);
         }
 
@@ -281,44 +298,44 @@
             display: flex;
             align-items: flex-start;
             justify-content: space-between;
-            gap: 16px;
+            gap: 12px;
             flex-wrap: wrap;
-            margin-bottom: 20px;
+            margin-bottom: 12px;
         }
 
         .doc-eyebrow {
-            font-size: 0.72rem;
+            font-size: 0.65rem;
             font-weight: 800;
             text-transform: uppercase;
             letter-spacing: 0.08em;
             color: var(--brand-700);
-            margin-bottom: 6px;
+            margin-bottom: 3px;
         }
 
         .patient-title {
             margin: 0;
-            font-size: clamp(1.375rem, 1.05rem + 1.2vw, 1.875rem);
+            font-size: clamp(1.125rem, 0.98rem + 0.55vw, 1.45rem);
             font-weight: 800;
             letter-spacing: -0.02em;
             color: var(--ink-900);
             line-height: 1.2;
+            text-transform: capitalize;
         }
 
         .identity-tags {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             flex-wrap: wrap;
-            margin-top: 10px;
+            margin-top: 7px;
         }
 
         .pill {
             display: inline-flex;
             align-items: center;
-            gap: 5px;
-            padding: 4px 10px;
-            border-radius: 6px;
-            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 5px;
+            font-size: 0.7rem;
             font-weight: 700;
             border: 1px solid transparent;
         }
@@ -345,7 +362,7 @@
             background: var(--surface-muted);
             color: var(--ink-700);
             border-color: var(--border);
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         }
 
         .record-status-meta {
@@ -353,11 +370,11 @@
             display: flex;
             flex-direction: column;
             align-items: flex-end;
-            gap: 4px;
+            gap: 1px;
         }
 
         .record-meta-label {
-            font-size: 0.72rem;
+            font-size: 0.65rem;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.06em;
@@ -365,24 +382,25 @@
         }
 
         .record-meta-date {
-            font-size: 0.875rem;
+            font-size: 0.8rem;
             font-weight: 700;
             color: var(--ink-900);
         }
 
-        /* Demographics Definition Grid */
+        /* Compact 2-Column Mobile / 4-Column Desktop Demographics */
         .demo-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-            gap: 12px;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
             margin: 0;
         }
 
         .demo-card {
             background: var(--surface-muted);
             border: 1px solid var(--border);
-            border-radius: var(--radius-sm);
-            padding: 12px 14px;
+            border-radius: 7px;
+            padding: 8px 10px;
+            min-width: 0;
         }
 
         .demo-card-pregnant {
@@ -391,19 +409,20 @@
         }
 
         .demo-card dt {
-            font-size: 0.7rem;
+            font-size: 0.62rem;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.05em;
             color: var(--ink-500);
-            margin-bottom: 3px;
+            margin-bottom: 2px;
         }
 
         .demo-card dd {
             margin: 0;
-            font-size: 0.9rem;
+            font-size: 0.8rem;
             font-weight: 700;
             color: var(--ink-900);
+            overflow-wrap: anywhere;
         }
 
         /* Section Headings */
@@ -411,19 +430,19 @@
             display: flex;
             align-items: baseline;
             justify-content: space-between;
-            gap: 12px;
+            gap: 8px;
             flex-wrap: wrap;
-            margin-bottom: 16px;
+            margin-bottom: 12px;
         }
 
         .section-heading {
             margin: 0;
-            font-size: clamp(0.95rem, 0.9rem + 0.25vw, 1.05rem);
+            font-size: 0.875rem;
             font-weight: 800;
             color: var(--ink-900);
             display: inline-flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
         }
 
         .section-heading svg {
@@ -432,58 +451,58 @@
         }
 
         .section-sub {
-            font-size: 0.8rem;
+            font-size: 0.72rem;
             font-weight: 600;
             color: var(--ink-500);
         }
 
-        /* Anthropometric Metrics Row */
+        /* Compact Metrics Grid */
         .metrics-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-            gap: 12px;
-            margin-bottom: 18px;
+            grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+            gap: 8px;
+            margin-bottom: 12px;
         }
 
         .metric-card {
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: var(--radius-md);
-            padding: 14px 16px;
+            border-radius: 8px;
+            padding: 10px 12px;
         }
 
         .metric-label {
-            font-size: 0.72rem;
+            font-size: 0.64rem;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.04em;
             color: var(--ink-500);
-            margin-bottom: 6px;
+            margin-bottom: 3px;
         }
 
         .metric-row {
             display: flex;
             align-items: baseline;
-            gap: 5px;
+            gap: 4px;
             flex-wrap: wrap;
         }
 
         .metric-value {
-            font-size: clamp(1.35rem, 1.15rem + 0.6vw, 1.6rem);
+            font-size: clamp(1.1rem, 1rem + 0.35vw, 1.3rem);
             font-weight: 800;
             color: var(--ink-900);
-            line-height: 1.1;
+            line-height: 1.15;
         }
 
         .metric-unit {
-            font-size: 0.8rem;
+            font-size: 0.72rem;
             font-weight: 600;
             color: var(--ink-500);
         }
 
         .metric-delta {
-            margin-top: 6px;
-            font-size: 0.72rem;
+            margin-top: 3px;
+            font-size: 0.67rem;
             font-weight: 700;
             color: var(--brand-700);
         }
@@ -491,19 +510,19 @@
         /* Clinical Status Grid */
         .status-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 10px;
-            margin-bottom: 16px;
+            grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+            gap: 8px;
+            margin-bottom: 12px;
         }
 
         .status-tile {
-            padding: 12px 14px;
-            border-radius: var(--radius-sm);
+            padding: 9px 11px;
+            border-radius: 7px;
             border: 1px solid var(--border);
             background: var(--surface-muted);
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 2px;
         }
 
         .status-tile[data-tone="success"] {
@@ -528,8 +547,8 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
-            font-size: 0.72rem;
+            gap: 6px;
+            font-size: 0.65rem;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.04em;
@@ -537,9 +556,9 @@
         }
 
         .status-value {
-            font-size: 0.92rem;
+            font-size: 0.82rem;
             font-weight: 800;
-            line-height: 1.3;
+            line-height: 1.25;
         }
 
         /* Clinical Note */
@@ -547,28 +566,28 @@
             background: var(--brand-50);
             border: 1px solid var(--brand-100);
             border-left: 3px solid var(--brand-700);
-            border-radius: var(--radius-sm);
-            padding: 13px 16px;
-            font-size: 0.85rem;
+            border-radius: 7px;
+            padding: 10px 12px;
+            font-size: 0.78rem;
             color: var(--ink-700);
         }
 
         .clinical-note strong {
             color: var(--brand-900);
             display: block;
-            font-size: 0.75rem;
+            font-size: 0.68rem;
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            margin-bottom: 3px;
+            margin-bottom: 2px;
         }
 
-        /* Responsive Table (Modern Web Guidance: container-query stacked cards) */
+        /* Responsive Table (Container Query -> Compact Stacked Cards on Phone) */
         .table-wrapper {
             overflow-x: auto;
             max-inline-size: 100%;
             container-type: inline-size;
             border: 1px solid var(--border);
-            border-radius: var(--radius-md);
+            border-radius: 8px;
             background: var(--surface);
         }
 
@@ -576,19 +595,14 @@
             width: 100%;
             border-collapse: separate;
             border-spacing: 0;
-            font-size: 0.8125rem;
+            font-size: 0.76rem;
             text-align: left;
             --label-age: "Usia";
-            --label-weight: "Berat Badan";
-            --label-height: "Tinggi / Panjang";
+            --label-weight: "BB";
+            --label-height: "TB / PB";
             --label-lila: "LILA";
-            --label-status: "Status Gizi";
-            --label-note: "Catatan / Rekomendasi";
-        }
-
-        table.history-table caption {
-            caption-side: top;
-            text-align: left;
+            --label-status: "Status";
+            --label-note: "Catatan";
         }
 
         table.history-table thead {
@@ -600,18 +614,18 @@
         table.history-table th[scope="col"] {
             background: var(--surface-muted);
             color: var(--ink-500);
-            font-size: 0.72rem;
+            font-size: 0.66rem;
             font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
-            padding: 11px 14px;
+            letter-spacing: 0.04em;
+            padding: 9px 11px;
             border-bottom: 1px solid var(--border);
             white-space: nowrap;
         }
 
         table.history-table tbody th[scope="row"],
         table.history-table tbody td {
-            padding: 12px 14px;
+            padding: 9px 11px;
             border-bottom: 1px solid #F1F5F9;
             color: var(--ink-900);
             vertical-align: middle;
@@ -628,24 +642,19 @@
             border-bottom: none;
         }
 
-        table.history-table tbody tr:hover th,
-        table.history-table tbody tr:hover td {
-            background: #FAFBF9;
-        }
-
         .cell-note {
-            max-width: 240px;
+            max-width: 220px;
             color: var(--ink-700);
-            font-size: 0.78rem;
-            line-height: 1.45;
+            font-size: 0.74rem;
+            line-height: 1.4;
         }
 
         .status-badge {
             display: inline-flex;
             align-items: center;
-            padding: 3px 9px;
-            border-radius: 6px;
-            font-size: 0.72rem;
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-size: 0.68rem;
             font-weight: 700;
             border: 1px solid transparent;
             white-space: nowrap;
@@ -675,7 +684,7 @@
             color: var(--ink-700);
         }
 
-        @container (width < 600px) {
+        @container (width < 560px) {
             .table-wrapper {
                 border: none;
                 background: transparent;
@@ -697,8 +706,8 @@
             table.history-table tbody tr {
                 background: var(--surface);
                 border: 1px solid var(--border);
-                border-radius: var(--radius-md);
-                margin-block-end: 12px;
+                border-radius: 8px;
+                margin-block-end: 8px;
                 overflow: hidden;
             }
 
@@ -709,8 +718,8 @@
             table.history-table tbody th[scope="row"] {
                 background: var(--surface-muted);
                 border-bottom: 1px solid var(--border);
-                padding: 10px 14px;
-                font-size: 0.82rem;
+                padding: 7px 11px;
+                font-size: 0.76rem;
                 color: var(--brand-900);
             }
 
@@ -718,14 +727,14 @@
                 display: flex;
                 justify-content: space-between;
                 align-items: flex-start;
-                gap: 12px;
-                padding: 8px 14px;
+                gap: 10px;
+                padding: 6px 11px;
                 border-bottom: 1px solid #F1F5F9;
                 text-align: right;
             }
 
             table.history-table tbody td::before {
-                font-size: 0.72rem;
+                font-size: 0.66rem;
                 font-weight: 700;
                 text-transform: uppercase;
                 letter-spacing: 0.04em;
@@ -747,71 +756,64 @@
             }
         }
 
-        /* Verification & QR Footer */
+        /* Compact QR Verification Strip */
         .verification-grid {
             background: var(--surface-muted);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 24px;
+            gap: 16px;
             flex-wrap: wrap;
         }
 
         .verify-info {
-            flex: 1 1 300px;
+            flex: 1 1 260px;
         }
 
         .verify-eyebrow {
-            font-size: 0.72rem;
+            font-size: 0.66rem;
             font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.08em;
+            letter-spacing: 0.07em;
             color: var(--brand-700);
-            margin-bottom: 6px;
+            margin-bottom: 4px;
         }
 
         .verify-desc {
-            margin: 0 0 14px;
-            font-size: 0.82rem;
+            margin: 0 0 10px;
+            font-size: 0.76rem;
             color: var(--ink-700);
         }
 
         .verify-meta {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 8px 16px;
-            margin: 0 0 16px;
-            font-size: 0.78rem;
+            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+            gap: 6px 12px;
+            font-size: 0.7rem;
             color: var(--ink-500);
         }
 
         .verify-meta strong {
             display: block;
             color: var(--ink-900);
-            font-size: 0.82rem;
-        }
-
-        .verify-actions {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
+            font-size: 0.76rem;
         }
 
         .qr-frame {
             background: var(--surface);
             border: 1px solid var(--border-strong);
-            border-radius: var(--radius-md);
-            padding: 14px;
+            border-radius: 10px;
+            padding: 10px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 8px;
+            gap: 5px;
             text-align: center;
         }
 
         .qr-canvas {
-            width: 116px;
-            height: 116px;
+            width: 96px;
+            height: 96px;
             aspect-ratio: 1;
             display: flex;
             align-items: center;
@@ -819,28 +821,23 @@
         }
 
         .qr-label {
-            font-size: 0.7rem;
+            font-size: 0.65rem;
             font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.05em;
             color: var(--brand-900);
-        }
-
-        .qr-sub {
-            font-size: 0.68rem;
-            color: var(--ink-500);
-            font-weight: 600;
         }
 
         /* Non-Government Compliance Footer */
         .sheet-footer {
-            padding: 18px 28px;
+            padding: 14px 20px;
             background: var(--surface);
-            font-size: 0.75rem;
+            font-size: 0.7rem;
             color: var(--ink-500);
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 6px;
+            line-height: 1.5;
         }
 
         .sheet-footer a {
@@ -855,23 +852,28 @@
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 8px;
-            padding-top: 8px;
+            gap: 6px;
+            padding-top: 6px;
             border-top: 1px solid var(--border);
-            font-size: 0.72rem;
+            font-size: 0.68rem;
+        }
+
+        /* Fixed Mobile Bottom Action Bar (hidden on desktop & print) */
+        .mobile-bottom-bar {
+            display: none;
         }
 
         /* Live Region Toast */
         .toast {
             position: fixed;
-            bottom: 20px;
+            bottom: 76px;
             left: 50%;
-            transform: translateX(-50%) translateY(16px);
+            transform: translateX(-50%) translateY(12px);
             background: var(--ink-900);
             color: #FFFFFF;
-            padding: 10px 16px;
-            border-radius: var(--radius-sm);
-            font-size: 0.8125rem;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 0.76rem;
             font-weight: 600;
             opacity: 0;
             pointer-events: none;
@@ -885,21 +887,52 @@
         }
 
         @media (max-width: 640px) {
+            .header-actions {
+                display: none;
+            }
+            .header-mobile-id {
+                display: inline-flex;
+            }
             .page-shell {
-                padding: 14px 12px 36px;
+                padding: 10px 10px calc(76px + env(safe-area-inset-bottom));
             }
             .sheet-section {
-                padding: 18px 16px;
+                padding: 13px 14px;
             }
             .sheet-footer {
-                padding: 16px;
+                padding: 12px 14px;
+            }
+            .demo-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .metrics-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
             }
             .record-status-meta {
                 align-items: flex-start;
                 text-align: left;
             }
             .qr-frame {
-                width: 100%;
+                margin: 0 auto;
+            }
+            .mobile-bottom-bar {
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 50;
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 6px;
+                padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+                background: rgba(255, 255, 255, 0.98);
+                border-top: 1px solid var(--border);
+                box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.05);
+            }
+            .mobile-bottom-bar .btn {
+                min-block-size: 40px;
+                padding: 0 8px;
+                font-size: 0.72rem;
             }
         }
 
@@ -908,7 +941,7 @@
                 background: #FFFFFF;
             }
             .site-header,
-            .verify-actions,
+            .mobile-bottom-bar,
             .toast,
             .skip-link {
                 display: none !important;
@@ -921,9 +954,6 @@
                 border: 1px solid #CBD5E1;
                 box-shadow: none;
                 border-radius: 6px;
-            }
-            .sheet-section {
-                padding: 16px 20px;
             }
             .status-tile,
             .status-badge,
@@ -945,23 +975,25 @@
     <header class="site-header">
         <div class="header-inner">
             <a href="/" class="brand-link">
-                <img src="{{ asset('landing-assets/images/icon.png') }}" alt="Logo Antropometri" class="brand-logo" width="34" height="34">
+                <img src="{{ asset('landing-assets/images/icon.png') }}" alt="Logo Antropometri" class="brand-logo" width="28" height="28">
                 <span class="brand-text">
                     <span class="brand-name">Antropometri</span>
                     <span class="brand-caption">Kartu Rekam Pertumbuhan</span>
                 </span>
             </a>
 
+            <span class="header-mobile-id">{{ $patientCode }}</span>
+
             <div class="header-actions">
-                <button type="button" class="btn btn-secondary" id="copyLinkBtn">
-                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <button type="button" class="btn btn-secondary" data-copy-link>
+                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                         <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                     </svg>
                     Salin Tautan
                 </button>
                 <button type="button" class="btn btn-primary" onclick="window.print()">
-                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="6 9 6 2 18 2 18 9"></polyline>
                         <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
                         <rect x="6" y="14" width="12" height="8"></rect>
@@ -969,7 +1001,7 @@
                     Cetak / PDF
                 </button>
                 <a href="{{ $appUrl }}" class="btn btn-ghost">
-                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
                         <line x1="12" y1="18" x2="12.01" y2="18"></line>
                     </svg>
@@ -992,14 +1024,14 @@
                                 {{ $isMale ? 'Laki-laki' : 'Perempuan' }}
                             </span>
                             <span class="pill pill-category">{{ $categoryLabel }}</span>
-                            <span class="pill pill-code tabular">ID {{ $patientCode }}</span>
+                            <span class="pill pill-code tabular">{{ $patientCode }}</span>
                         </div>
                     </div>
 
                     @if($latest && $latest->measurement_date)
                     <div class="record-status-meta">
                         <span class="record-meta-label">Pemeriksaan Terakhir</span>
-                        <span class="record-meta-date tabular">{{ $latest->measurement_date->translatedFormat('d F Y') }}</span>
+                        <span class="record-meta-date tabular">{{ $latestDateDisplay }}</span>
                     </div>
                     @endif
                 </div>
@@ -1007,17 +1039,11 @@
                 <dl class="demo-grid">
                     <div class="demo-card">
                         <dt>Tanggal Lahir</dt>
-                        <dd class="tabular">{{ $subject->date_of_birth ? $subject->date_of_birth->translatedFormat('d F Y') : '-' }}</dd>
+                        <dd class="tabular">{{ $dobDisplay }}</dd>
                     </div>
                     <div class="demo-card">
                         <dt>Usia Terkini</dt>
-                        <dd class="tabular">
-                            @if($currentAgeYears > 0)
-                                {{ $currentAgeYears }} Thn ({{ $currentAgeMonths }} Bln)
-                            @else
-                                {{ $currentAgeMonths }} Bulan
-                            @endif
-                        </dd>
+                        <dd class="tabular">{{ $ageDisplay }}</dd>
                     </div>
                     <div class="demo-card">
                         <dt>Orang Tua / Wali</dt>
@@ -1028,7 +1054,7 @@
                         <dd class="tabular">{{ $measurements->count() }} Pemeriksaan</dd>
                     </div>
                     @if($subject->pregnancy_start_date || ($latest && $latest->is_pregnant))
-                    <div class="demo-card demo-card-pregnant">
+                    <div class="demo-card demo-card-pregnant" style="grid-column: 1 / -1;">
                         <dt>Status Kehamilan</dt>
                         <dd>
                             @if($latest && $latest->is_pregnant)
@@ -1047,14 +1073,12 @@
             <section class="sheet-section" aria-labelledby="latest-heading">
                 <div class="section-head">
                     <h2 id="latest-heading" class="section-heading">
-                        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
                         </svg>
-                        Ringkasan Pemeriksaan Terakhir
+                        Pemeriksaan Terakhir
                     </h2>
-                    <span class="section-sub tabular">
-                        Petugas: {{ $examinerName }}
-                    </span>
+                    <span class="section-sub">Petugas: {{ $examinerName }}</span>
                 </div>
 
                 <div class="metrics-grid">
@@ -1066,7 +1090,7 @@
                         </div>
                         @if($weightDelta !== null)
                             <div class="metric-delta tabular">
-                                {{ $weightDelta >= 0 ? '+' : '' }}{{ number_format($weightDelta, 1) }} kg dari kunjungan lalu
+                                {{ $weightDelta >= 0 ? '+' : '' }}{{ number_format($weightDelta, 1) }} kg
                             </div>
                         @endif
                     </div>
@@ -1079,14 +1103,14 @@
                         </div>
                         @if($heightDelta !== null)
                             <div class="metric-delta tabular">
-                                {{ $heightDelta >= 0 ? '+' : '' }}{{ number_format($heightDelta, 1) }} cm dari kunjungan lalu
+                                {{ $heightDelta >= 0 ? '+' : '' }}{{ number_format($heightDelta, 1) }} cm
                             </div>
                         @endif
                     </div>
 
                     @if($latest->bmi !== null)
                     <div class="metric-card">
-                        <div class="metric-label">Indeks Massa Tubuh</div>
+                        <div class="metric-label">IMT</div>
                         <div class="metric-row">
                             <span class="metric-value tabular">{{ number_format((float) $latest->bmi, 1) }}</span>
                             <span class="metric-unit">kg/m²</span>
@@ -1096,7 +1120,7 @@
 
                     @if($latest->arm_circumference !== null)
                     <div class="metric-card">
-                        <div class="metric-label">Lingkar Lengan (LILA)</div>
+                        <div class="metric-label">LILA</div>
                         <div class="metric-row">
                             <span class="metric-value tabular">{{ number_format((float) $latest->arm_circumference, 1) }}</span>
                             <span class="metric-unit">cm</span>
@@ -1168,28 +1192,28 @@
 
                 @if($latest->recommendation || $latest->notes)
                 <div class="clinical-note">
-                    <strong>Catatan &amp; Rekomendasi Petugas</strong>
+                    <strong>Catatan &amp; Rekomendasi</strong>
                     {{ $latest->recommendation ?: $latest->notes }}
                 </div>
                 @endif
             </section>
             @endif
 
-            <!-- 3. History Table (Responsive Container Query) -->
+            <!-- 3. History Table -->
             <section class="sheet-section" aria-labelledby="history-heading">
                 <div class="section-head">
                     <h2 id="history-heading" class="section-heading">
-                        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="10"></circle>
                             <polyline points="12 6 12 12 16 14"></polyline>
                         </svg>
                         Riwayat Pemeriksaan Pasien ({{ $measurements->count() }} Data)
                     </h2>
-                    <span class="section-sub">Urutan terbaru ke terlama</span>
+                    <span class="section-sub">Terbaru ke terlama</span>
                 </div>
 
                 @if($measurements->isEmpty())
-                    <p style="margin: 0; color: var(--ink-500); font-size: 0.875rem;">
+                    <p style="margin: 0; color: var(--ink-500); font-size: 0.8rem;">
                         Belum ada catatan riwayat pemeriksaan untuk pasien ini.
                     </p>
                 @else
@@ -1204,7 +1228,7 @@
                                     <th scope="col">TB (cm)</th>
                                     <th scope="col">LILA (cm)</th>
                                     <th scope="col">Status Gizi</th>
-                                    <th scope="col">Catatan / Rekomendasi</th>
+                                    <th scope="col">Catatan</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -1221,7 +1245,21 @@
                                     <th scope="row" class="tabular">
                                         {{ $item->measurement_date ? $item->measurement_date->format('d/m/Y') : '-' }}
                                     </th>
-                                    <td class="tabular">{{ $item->age_in_months !== null ? $item->age_in_months . ' bln' : '-' }}</td>
+                                    <td class="tabular">
+                                        @if($item->age_in_months !== null)
+                                            @if((int) $item->age_in_months >= 60)
+                                                @php
+                                                    $rowY = intdiv((int) $item->age_in_months, 12);
+                                                    $rowM = ((int) $item->age_in_months) % 12;
+                                                @endphp
+                                                {{ $rowM > 0 ? "{$rowY} Thn {$rowM} Bln" : "{$rowY} Thn" }}
+                                            @else
+                                                {{ $item->age_in_months }} bln
+                                            @endif
+                                        @else
+                                            -
+                                        @endif
+                                    </td>
                                     <td class="tabular">{{ $item->weight !== null ? number_format((float) $item->weight, 1) : '-' }}</td>
                                     <td class="tabular">{{ $item->height !== null ? number_format((float) $item->height, 1) : '-' }}</td>
                                     <td class="tabular">{{ $item->arm_circumference !== null ? number_format((float) $item->arm_circumference, 1) : '-' }}</td>
@@ -1241,45 +1279,39 @@
                 @endif
             </section>
 
-            <!-- 4. Digital Verification & QR Stamp -->
+            <!-- 4. QR Verification Strip -->
             <section class="sheet-section verification-grid" aria-label="Verifikasi Kartu Digital">
                 <div class="verify-info">
                     <div class="verify-eyebrow">Tautan Kartu Digital &amp; QR</div>
                     <p class="verify-desc">
-                        Kartu ini menampilkan riwayat pengukuran antropometri yang tercatat di aplikasi Antropometri. Pindai kode QR di samping untuk membuka ulang tautan kartu ini pada perangkat lain atau simpan sebagai PDF.
+                        Pindai kode QR untuk membuka ulang riwayat pengukuran pasien ini pada perangkat lain atau simpan sebagai PDF.
                     </p>
                     <div class="verify-meta">
                         <div>
                             Diakses Pada
-                            <strong class="tabular">{{ now()->translatedFormat('d F Y, H:i') }} WIB</strong>
+                            <strong class="tabular">{{ now()->locale('id')->translatedFormat('d M Y, H:i') }} WIB</strong>
                         </div>
                         <div>
                             Petugas Pemeriksa
                             <strong>{{ $examinerName }}</strong>
                         </div>
                         <div>
-                            Nomor Referensi
-                            <strong class="tabular">DOC-{{ str_pad((string) $subject->id, 5, '0', STR_PAD_LEFT) }}-{{ now()->format('Ymd') }}</strong>
+                            Kode Referensi
+                            <strong class="tabular">DOC-{{ str_pad((string) $subject->id, 5, '0', STR_PAD_LEFT) }}</strong>
                         </div>
-                    </div>
-                    <div class="verify-actions">
-                        <button type="button" class="btn btn-primary" onclick="window.print()">Cetak Dokumen</button>
-                        <button type="button" class="btn btn-secondary" id="copyLinkBtnFooter">Salin Tautan Kartu</button>
-                        <a href="{{ $playStoreUrl }}" target="_blank" rel="noopener" class="btn btn-ghost">Unduh Aplikasi</a>
                     </div>
                 </div>
 
                 <div class="qr-frame">
                     <div class="qr-canvas" id="qrcode" role="img" aria-label="Kode QR tautan kartu pasien {{ $subject->name }}"></div>
-                    <div class="qr-label">Pindai Kode QR</div>
-                    <div class="qr-sub">Buka Riwayat Online</div>
+                    <div class="qr-label">Pindai QR</div>
                 </div>
             </section>
 
-            <!-- 5. Transparent Non-Government Disclaimer Footer -->
+            <!-- 5. Non-Government Compliance Footer -->
             <footer class="sheet-footer">
                 <div>
-                    <strong>Catatan &amp; Penyangkalan:</strong> Antropometri adalah aplikasi pencatatan independen (non-pemerintah) oleh SAMRIFA Studio Teknologi dan tidak berafiliasi dengan Kemenkes RI atau instansi pemerintah mana pun. Hasil kalkulasi berfungsi sebagai alat bantu skrining awal (bukan pengganti diagnosis medis) yang mengacu pada referensi publik
+                    <strong>Penyangkalan:</strong> Antropometri adalah aplikasi independen (non-pemerintah) oleh SAMRIFA Studio Teknologi dan tidak berafiliasi dengan Kemenkes RI atau instansi pemerintah mana pun. Hasil ini merupakan alat bantu skrining awal (bukan pengganti diagnosis medis) yang mengacu pada
                     <a href="https://peraturan.bpk.go.id/Details/152505/permenkes-no-2-tahun-2020" target="_blank" rel="noopener">Permenkes RI No. 2 Tahun 2020</a>
                     dan
                     <a href="https://www.who.int/tools/child-growth-standards" target="_blank" rel="noopener">WHO Child Growth Standards 2006</a>.
@@ -1287,13 +1319,40 @@
                 <div class="footer-bottom-row">
                     <span>&copy; {{ date('Y') }} Antropometri &mdash; SAMRIFA Studio Teknologi</span>
                     <span>
-                        <a href="/privacy-policy">Kebijakan Privasi</a> &bull;
-                        <a href="/terms">Syarat &amp; Ketentuan</a>
+                        <a href="/privacy-policy">Privasi</a> &bull;
+                        <a href="/terms">Ketentuan</a> &bull;
+                        <a href="{{ $playStoreUrl }}" target="_blank" rel="noopener">Play Store</a>
                     </span>
                 </div>
             </footer>
         </article>
     </main>
+
+    <!-- Fixed Mobile Bottom Action Bar (< 640px) -->
+    <nav class="mobile-bottom-bar" aria-label="Aksi Kartu Pasien">
+        <button type="button" class="btn btn-secondary" data-copy-link>
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            Salin
+        </button>
+        <button type="button" class="btn btn-primary" onclick="window.print()">
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            Cetak PDF
+        </button>
+        <a href="{{ $appUrl }}" class="btn btn-ghost">
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                <line x1="12" y1="18" x2="12.01" y2="18"></line>
+            </svg>
+            Buka App
+        </a>
+    </nav>
 
     <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
@@ -1305,8 +1364,8 @@
             if (qrContainer && typeof QRCode !== 'undefined') {
                 new QRCode(qrContainer, {
                     text: cardUrl,
-                    width: 116,
-                    height: 116,
+                    width: 96,
+                    height: 96,
                     colorDark: '#1B4332',
                     colorLight: '#FFFFFF',
                     correctLevel: QRCode.CorrectLevel.M
@@ -1348,10 +1407,9 @@
                 }
             }
 
-            const copyBtnTop = document.getElementById('copyLinkBtn');
-            const copyBtnFooter = document.getElementById('copyLinkBtnFooter');
-            if (copyBtnTop) copyBtnTop.addEventListener('click', copyCardLink);
-            if (copyBtnFooter) copyBtnFooter.addEventListener('click', copyCardLink);
+            document.querySelectorAll('[data-copy-link]').forEach(function (btn) {
+                btn.addEventListener('click', copyCardLink);
+            });
         });
     </script>
 </body>
